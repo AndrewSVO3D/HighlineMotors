@@ -2,5 +2,5 @@ namespace HighlineMotors.VehicleEnums;
 
 public enum EngineLayout
 {
-    V, INLINE, FLAT, SINGLE_MOTOR, DUAL_MOTOR
+    V, INLINE, FLAT, ELECTRIC, DUAL_MOTOR, SINGLE_MOTOR
 }
