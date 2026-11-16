@@ -27,8 +27,8 @@ public class Vehicle
     public TransmissionType Transmission { get; internal set; }
     public EngineLayout EngineLayout { get; internal set; }
     public FuelType Fuel { get; internal set; }
-    public RoofType Roof { get; internal set; }
-    public VehicleStatus Status { get; set; }
+    public RoofType RoofType { get; internal set; }
+    public VehicleStatus VehicleStatus { get; set; }
 
     public void AddServiceHistoryRecord(string serviceMessage, DateOnly date)
     {
@@ -45,13 +45,13 @@ public class Vehicle
     {
         return $"""
                 {Vin} | {ModelYear} {Make} {Model} {Trim} in {PaintColor}
-                Status: {Status}
+                Status: {VehicleStatus}
                 Price: {Price:C}
                 Mileage: {Mileage:N0}
                 Seats: {Seats}
                 Engine: {Cylinders}-cyl {EngineLayout}, {Horsepower} hp, {Torque} lb-ft, {Fuel}, {Mpg} mpg
                 Drivetrain: {Transmission}, {Gears} gears, {Drivetrain}
-                Body: {BodyType}, {Roof}
+                Body: {BodyType}, {RoofType}
                 """;
     }
 }

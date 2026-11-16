@@ -23,7 +23,7 @@ public class VehicleBuilder : IVehicleBuilder
         vehicle.Trim = trim;
         vehicle.PaintColor = paintColor;
         vehicle.Mileage = mileage;
-        vehicle.Status = status;
+        vehicle.VehicleStatus = status;
         vehicle.Price = price;
         vehicle.Mpg = mpg;
         vehicle.Seats = seats;
@@ -47,7 +47,7 @@ public class VehicleBuilder : IVehicleBuilder
         vehicle.Transmission = transmission;
         vehicle.EngineLayout = layout;
         vehicle.Fuel = fuel;
-        vehicle.Roof = roof;
+        vehicle.RoofType = roof;
     }
     
     // GetVehicleProduct: return the vehicle object that the factory produced 

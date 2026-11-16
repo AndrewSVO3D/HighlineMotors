@@ -2,28 +2,28 @@ namespace HighlineMotors.back.vehicle;
 
 public class VehicleHistory
 {
-    public int VehicleHistoryID { get; private set; }
-    public string VIN { get; private set; }
+    public int VehicleHistoryId { get; private set; }
+    public string Vin { get; private set; }
     public int Mileage { get; private set; }
-    public string ServiceMessage { get; private set; }
+    public string ServiceMsg { get; private set; }
     public DateOnly DateEntered { get; private set; }
 
-    public VehicleHistory(int vehicleHistoryId, string vin, int mileage, string serviceMessage, DateOnly dateEntered)
+    public VehicleHistory(int vehicleHistoryId, string vin, int mileage, string serviceMsg, DateOnly dateEntered)
     {
-        VehicleHistoryID = vehicleHistoryId;
-        VIN = vin;
+        VehicleHistoryId = vehicleHistoryId;
+        Vin = vin;
         Mileage = mileage;
-        ServiceMessage = serviceMessage;
+        ServiceMsg = serviceMsg;
         DateEntered = dateEntered;
     }
 
     public override string ToString()
     {
         return $""""
-                 VIN: {VIN}
+                 VIN: {Vin}
                  Date: {DateEntered}
                  Mileage: {Mileage}
-                 {ServiceMessage}
+                 {ServiceMsg}
                 """";
     }
 }
