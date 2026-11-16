@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("HighlineMotors")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+a4550da1b364908ebd308b6c2dbeb79d0fed8151")]
 [assembly: System.Reflection.AssemblyProductAttribute("HighlineMotors")]
 [assembly: System.Reflection.AssemblyTitleAttribute("HighlineMotors")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
