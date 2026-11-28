@@ -482,3 +482,8 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Local Postman sync data and personal seed data
+postman/
+.postman/
+gti_service_history.sql
