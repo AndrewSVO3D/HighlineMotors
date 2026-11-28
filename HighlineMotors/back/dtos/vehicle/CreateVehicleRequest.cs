@@ -2,8 +2,6 @@ using System.ComponentModel.DataAnnotations;
 using HighlineMotors.VehicleEnums;
 
 namespace back.dtos;
-
-// Data the client sends to POST /api/vehicles
 public record CreateVehicleRequest(
     [Required, StringLength(17, MinimumLength = 17)] string Vin,
     [Range(1900, 2100)] int ModelYear,
