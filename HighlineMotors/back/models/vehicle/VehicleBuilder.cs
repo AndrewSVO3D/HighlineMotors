@@ -4,6 +4,8 @@ namespace HighlineMotors.back;
 
 public class VehicleBuilder : IVehicleBuilder
 {
+    // ---------- State ----------
+
     private Vehicle vehicle;
 
     public VehicleBuilder()
@@ -11,6 +13,8 @@ public class VehicleBuilder : IVehicleBuilder
       Reset();
     }
     
+    // ---------- Build steps (IVehicleBuilder) ----------
+
     // buildSpec: all the data related to the physical car 
     public void BuildSpec(string vin, int modelYear, string make, string model, string trim, string paintColor,
         int mileage,
@@ -50,16 +54,18 @@ public class VehicleBuilder : IVehicleBuilder
         vehicle.RoofType = roof;
     }
     
+    // ---------- Product lifecycle ----------
+
+    public void Reset()
+    {
+       vehicle = new Vehicle(); // create a brand-new vehicle instantiation 
+    }
+
     // GetVehicleProduct: return the vehicle object that the factory produced 
     public Vehicle GetVehicleProduct()
     {
         Vehicle createdVehicle = vehicle; // pass through the created vehicle object
         Reset(); // create a brand-new vehicle object for the next instantiation
         return createdVehicle; // return the passed vehicle 
-    }
-
-    public void Reset()
-    {
-       vehicle = new Vehicle(); // create a brand-new vehicle instantiation 
     }
 }

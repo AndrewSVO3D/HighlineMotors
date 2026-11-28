@@ -7,12 +7,16 @@ namespace back.repositories;
 
 public class VehicleRepository : IVehicleRepository
 {
+    // ---------- Dependencies ----------
+
     private readonly DatabaseContext _db; // HTTP connection to Postgres 
 
     public VehicleRepository(DatabaseContext db)
     {
         _db = db;
     }
+
+    // ---------- Vehicles: reads (no tracking) ----------
 
     public async Task<List<Vehicle>> GetAllAsync() // Get all vehicles  
     {
@@ -34,6 +38,17 @@ public class VehicleRepository : IVehicleRepository
         return await _db.Vehicles.AnyAsync(v => v.Vin == vin); // boolean value to check if vehicle exists in database 
     }
 
+    // ---------- Vehicles: loads for updates (tracked) ----------
+
+    public async Task<Vehicle?> GetForUpdateAsync(string vin)
+    {
+        return await _db.Vehicles
+            .Include(v => v.VehicleHistory) // Include vehicle history 
+            .FirstOrDefaultAsync(v => v.Vin == vin); // must be matching vehicle
+    }
+
+    // ---------- Vehicles: writes ----------
+
     public async Task AddAsync(Vehicle vehicle)
     {
         _db.Vehicles.Add(vehicle); // stages the vehicle to be added to the DB
@@ -45,6 +60,8 @@ public class VehicleRepository : IVehicleRepository
         await _db.SaveChangesAsync();
     }
 
+    // ---------- Vehicle history ----------
+
     public async Task<List<VehicleHistory>> GetHistoryAsync(string vin)
     {
         return await _db.VehicleHistories
@@ -52,12 +69,5 @@ public class VehicleRepository : IVehicleRepository
             .OrderBy(h => h.VehicleHistoryId) // put vehicle service records in order           
             .AsNoTracking() // Data read only
             .ToListAsync(); // run SQL
-    }
-
-    public async Task<Vehicle?> GetForUpdateAsync(string vin)
-    {
-        return await _db.Vehicles
-            .Include(v => v.VehicleHistory) // Include vehicle history 
-            .FirstOrDefaultAsync(v => v.Vin == vin); // must be matching vehicle
     }
 }

@@ -6,12 +6,15 @@ namespace back.exceptions;
 
 public class GlobalExceptionHandler : IExceptionHandler
 {
+
     private readonly ILogger<GlobalExceptionHandler> _logger;
     
     public  GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger)
     {
         _logger = logger;
     }
+
+    // ---------- Exception -> HTTP status ----------
 
     public async ValueTask<bool> TryHandleAsync(HttpContext context, Exception exception,
         CancellationToken cancellationToken)

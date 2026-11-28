@@ -4,6 +4,8 @@ namespace HighlineMotors.back;
 
 public class VehicleAssemblyDirector
 {
+    // ---------- Dependencies ----------
+
     private IVehicleBuilder builder;
 
     public VehicleAssemblyDirector(IVehicleBuilder builder)
@@ -11,6 +13,9 @@ public class VehicleAssemblyDirector
         this.builder = builder;
     }
 
+    // ---------- Recipes ----------
+
+    // Gas / hybrid / diesel vehicle
     public Vehicle AssembleVehicle(string vin, int modelYear, string make, string model, string trim, string paintColor,
         int mileage,
         decimal price, decimal mpg, int seats, VehicleStatus status, int cylinders, int torque, int horsepower,
@@ -23,7 +28,8 @@ public class VehicleAssemblyDirector
         builder.BuildType(body, drivetrain, transmission, layout, fuel, roof);
         return builder.GetVehicleProduct();
     }
-    
+
+    // Electric vehicle (no cylinders, always AUTOMATIC + ELECTRIC)
     public Vehicle AssembleElectric(string vin, int modelYear, string make, string model, string trim, string paintColor,
         int mileage,
         decimal price, decimal mpg, int seats, VehicleStatus status, int torque, int horsepower,

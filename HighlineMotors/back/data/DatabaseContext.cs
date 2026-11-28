@@ -6,12 +6,18 @@ namespace back.data;
 
 public class DatabaseContext : DbContext
 {
+    // ---------- Tables ----------
+
     public DbSet<Vehicle> Vehicles { get; set; }
     public DbSet<VehicleHistory> VehicleHistories { get; set; }
+
+    // ---------- Constructors ----------
 
     public DatabaseContext() { }
 
     public DatabaseContext(DbContextOptions<DatabaseContext> options) : base(options) { }   // used by the web API
+
+    // ---------- Connection setup ----------
 
     protected override void OnConfiguring(DbContextOptionsBuilder options)
     {
@@ -20,6 +26,8 @@ public class DatabaseContext : DbContext
         string connection = Environment.GetEnvironmentVariable("HIGHLINE_DB") ?? throw new InvalidOperationException("Environment Variable not set");
         options.UseNpgsql(connection).UseSnakeCaseNamingConvention();
     }
+
+    // ---------- Conventions + table mapping ----------
 
     protected override void ConfigureConventions(ModelConfigurationBuilder config)
     {

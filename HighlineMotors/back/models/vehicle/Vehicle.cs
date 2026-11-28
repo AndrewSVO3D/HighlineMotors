@@ -6,16 +6,17 @@ namespace HighlineMotors;
 
 public class Vehicle
 {
+    // ---------- Identity + relationships ----------
+
     [Key] public string Vin { get; internal set; }
     public List<VehicleHistory> VehicleHistory { get; internal set; } = new List<VehicleHistory>();
+
+    // ---------- Specs (set once by the Builder: internal set) ----------
 
     public int ModelYear { get; internal set; }
     public string Make { get; internal set; }
     public string Model { get; internal set; }
     public string Trim { get; internal set; }
-    public string PaintColor { get; set; }
-    public int Mileage { get; set; }
-    public decimal Price { get; set; }
     public int Cylinders { get; internal set; }
     public int Torque { get; internal set; }
     public int Horsepower { get; internal set; }
@@ -28,7 +29,15 @@ public class Vehicle
     public EngineLayout EngineLayout { get; internal set; }
     public FuelType Fuel { get; internal set; }
     public RoofType RoofType { get; internal set; }
+
+    // ---------- Changeable fields (public set, used by PATCH) ----------
+
+    public string PaintColor { get; set; }
+    public int Mileage { get; set; }
+    public decimal Price { get; set; }
     public VehicleStatus VehicleStatus { get; set; }
+
+    // ---------- Behavior ----------
 
     public void AddServiceHistoryRecord(string serviceMessage, DateOnly date)
     {
@@ -40,6 +49,8 @@ public class Vehicle
         int nextId = VehicleHistory.Count + 1;
         VehicleHistory.Add(new VehicleHistory(nextId, Vin, Mileage, serviceMessage, date));
     }
+
+    // ---------- Display ----------
 
     public override string ToString()
     {

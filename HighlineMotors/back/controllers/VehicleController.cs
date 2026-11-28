@@ -8,12 +8,16 @@ namespace back.Controllers;
 [Route("api/vehicles")]
 public class VehiclesController : ControllerBase
 {
+    
+
     private readonly IVehicleService _service;
 
     public VehiclesController(IVehicleService service)
     {
         _service = service;
     }
+
+    // ---------- Vehicles: reads (GET) ----------
 
     [HttpGet]
     public async Task<ActionResult<List<VehicleSummaryResponse>>> GetAll()
@@ -23,9 +27,7 @@ public class VehiclesController : ControllerBase
     public async Task<ActionResult<VehicleResponse>> GetByVin(string vin)
         => Ok(await _service.GetByVinAsync(vin));
 
-    [HttpGet("{vin}/history")]
-    public async Task<ActionResult<List<VehicleHistoryResponse>>> GetHistory(string vin)
-        => Ok(await _service.GetHistoryAsync(vin));
+    // ---------- Vehicles: writes (POST, PATCH) ----------
 
     [HttpPost]
     public async Task<ActionResult<VehicleResponse>> CreateAsync(CreateVehicleRequest request)
@@ -37,6 +39,12 @@ public class VehiclesController : ControllerBase
     [HttpPatch("{vin}")]
     public async Task<ActionResult<VehicleResponse>> Update(string vin, UpdateVehicleRequest request)
         => Ok(await _service.UpdateAsync(vin, request));
+
+    // ---------- Vehicle Service History: /api/vehicles/{vin}/history ----------
+
+    [HttpGet("{vin}/history")]
+    public async Task<ActionResult<List<VehicleHistoryResponse>>> GetHistory(string vin)
+        => Ok(await _service.GetHistoryAsync(vin));
 
     [HttpPost("{vin}/history")]
     public async Task<ActionResult<VehicleHistoryResponse>> AddHistory(string vin, AddVehicleHistoryRequest request)
