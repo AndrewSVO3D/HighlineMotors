@@ -12,10 +12,9 @@ public class DatabaseContext : DbContext
     public DbSet<Vehicle> Vehicles { get; set; }
     public DbSet<VehicleHistory> VehicleHistories { get; set; }
     public DbSet<Customer> Customers { get; set; }
+    public DbSet<CustomerPhone> CustomerPhones { get; set; }
     
-
     // ---------- Constructors ----------
-
     public DatabaseContext() { }
 
     public DatabaseContext(DbContextOptions<DatabaseContext> options) : base(options) { }   // used by the web API
@@ -61,6 +60,22 @@ public class DatabaseContext : DbContext
         {
             c.ToTable("customer");
             c.HasKey(x => x.CustomerId);
+        });
+        
+        model.Entity<Customer>(c =>
+        {
+            c.ToTable("customer");
+            c.HasKey(x => x.CustomerId);
+
+            c.HasMany(x => x.CustomerPhoneNumber)      // one customer -> many phones
+                .WithOne()
+                .HasForeignKey(p => p.CustomerId);
+        });
+
+        model.Entity<CustomerPhone>(p =>
+        {
+            p.ToTable("customer_phone");
+            p.HasKey(x => new { x.CustomerId, x.PhoneNumber }); // two-column key, like vehicle_history
         });
     }
 }

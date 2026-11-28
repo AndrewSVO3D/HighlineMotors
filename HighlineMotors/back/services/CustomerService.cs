@@ -26,7 +26,7 @@ public class CustomerService : ICustomerService
 
     public async Task<GetCustomerResponse> GetByIdAsync(long customerId)
     {
-        Customer customer = await _repository.GetByCustomerId(customerId)
+        Customer customer = await _repository.GetByCustomerIdAsync(customerId)
                             ?? throw new NotFoundException($"Customer {customerId} not found."); // -> 404
         return ToResponse(customer);
     }
@@ -34,5 +34,5 @@ public class CustomerService : ICustomerService
     // ---------- Mappers: model -> DTO (private helpers) ----------
 
     private static GetCustomerResponse ToResponse(Customer c) => new(
-        c.CustomerId, c.FirstName, c.LastName, c.Email);
+        c.CustomerId, c.FirstName, c.LastName, c.Email, c.CustomerPhoneNumber.Select(p => p.PhoneNumber).ToList());
 }

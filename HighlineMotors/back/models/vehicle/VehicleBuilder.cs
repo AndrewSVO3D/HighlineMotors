@@ -6,7 +6,7 @@ public class VehicleBuilder : IVehicleBuilder
 {
     // ---------- State ----------
 
-    private Vehicle vehicle;
+    private Vehicle vehicle = null!;
 
     public VehicleBuilder()
     {

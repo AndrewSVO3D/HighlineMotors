@@ -20,15 +20,15 @@ public class CustomerRepository : ICustomerRepository
     public async Task<List<Customer>> GetAllAsync() // Get all customers
     {
         return await _db.Customers
-            .AsNoTracking() // Data read only
-            .OrderBy(c => c.CustomerId) // stable order: 1, 2, 3...
+            .AsNoTracking().Include(c=>c.CustomerPhoneNumber) // Data read only
+            .OrderBy(c => c.CustomerId)
             .ToListAsync(); // run SQL
     }
 
-    public async Task<Customer?> GetByCustomerId(long customerId) // Get one customer, or null if not found
+    public async Task<Customer?> GetByCustomerIdAsync(long customerId) // Get one customer, or null if not found
     {
         return await _db.Customers
-            .AsNoTracking() // Data read only
+            .AsNoTracking().Include(c => c.CustomerPhoneNumber) // Data read only
             .FirstOrDefaultAsync(c => c.CustomerId == customerId);
     }
 
@@ -36,7 +36,7 @@ public class CustomerRepository : ICustomerRepository
     {
         return await _db.Customers.AnyAsync(c => c.CustomerId == customerId);
     }
-    
+
     public async Task AddAsync(Customer customer)
     {
         _db.Customers.Add(customer); // stages the customer to be added to the DB

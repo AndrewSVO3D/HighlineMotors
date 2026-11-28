@@ -1,8 +1,10 @@
+
 namespace back.dtos.customer;
 
 public record GetCustomerResponse(
-   long customerId,
+    long customerId,
     string firstName,
     string lastName,
-    string email)
+    string email,
+    List<string>phoneNumbers)
 { }
