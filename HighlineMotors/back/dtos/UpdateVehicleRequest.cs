@@ -3,8 +3,9 @@ using HighlineMotors.VehicleEnums;
 
 namespace back.dtos;
 
+// Data the client sends to PATCH /api/vehicles/{vin}. null = leave unchanged.
 public record UpdateVehicleRequest(
-    [property: Range(typeof(decimal), "0", "10000000")] decimal? Price,
-    [property: Range(0, int.MaxValue)] int? Mileage,
+    [Range(typeof(decimal), "0", "10000000")] decimal? Price,
+    [Range(0, int.MaxValue)] int? Mileage,
     VehicleStatus? VehicleStatus,
-    [property: MinLength(1)] string? PaintColor);
+    [MinLength(1)] string? PaintColor);
