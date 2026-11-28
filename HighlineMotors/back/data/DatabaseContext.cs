@@ -1,4 +1,5 @@
 using back.models.customer;
+using back.models.employee;
 using HighlineMotors;
 using HighlineMotors.back.vehicle;
 using Microsoft.EntityFrameworkCore;
@@ -13,6 +14,8 @@ public class DatabaseContext : DbContext
     public DbSet<VehicleHistory> VehicleHistories { get; set; }
     public DbSet<Customer> Customers { get; set; }
     public DbSet<CustomerPhone> CustomerPhones { get; set; }
+    public DbSet<Employee> Employees { get; set; }
+    public DbSet<EmployeePhone> EmployeePhones { get; set; }
     
     // ---------- Constructors ----------
     public DatabaseContext() { }
@@ -77,5 +80,27 @@ public class DatabaseContext : DbContext
             p.ToTable("customer_phone");
             p.HasKey(x => new { x.CustomerId, x.PhoneNumber }); // two-column key, like vehicle_history
         });
+        model.Entity<Employee>(e =>
+        {
+            e.ToTable("employee");
+            e.HasKey(x => x.EmployeeId);
+            e.UseTptMappingStrategy();                       // each subtype has its own table
+
+            e.HasMany(x => x.EmployeePhoneNumber)            // one employee -> many phones
+                .WithOne()
+                .HasForeignKey(p => p.EmployeeId);
+        });
+
+        model.Entity<EmployeePhone>(p =>
+        {
+            p.ToTable("employee_phone");
+            p.HasKey(x => new { x.EmployeeId, x.PhoneNumber });
+        });
+
+        model.Entity<Manager>(m =>
+            m.ToTable("manager", t => t.Property(x => x.EmployeeId).HasColumnName("manager_id")));
+
+        model.Entity<Salesperson>(s =>
+            s.ToTable("salesperson", t => t.Property(x => x.EmployeeId).HasColumnName("salesperson_id")));
     }
 }

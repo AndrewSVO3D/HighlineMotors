@@ -1,11 +1,13 @@
-namespace HighlineMotors;
+using System.ComponentModel.DataAnnotations;
 
-public abstract class Employee
+namespace back.models.employee;
+
+public class Employee
 {
-    private long employeeId;
-    private string firstName;
-    private string lastName;
-    private string email;
-    private string password;
-    private List<String> phoneNumber;
+    [Key] public long EmployeeId { get; internal set; }
+    public string FirstName { get; internal set; } = null!;
+    public string LastName { get; internal set; } = null!;
+    public string Email { get; internal set; } = null!;
+
+    public List<EmployeePhone> EmployeePhoneNumber { get; internal set; } = new();
 }
