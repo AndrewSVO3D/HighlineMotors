@@ -31,6 +31,59 @@ public class CustomerService : ICustomerService
         return ToResponse(customer);
     }
 
+    // ---------- Customers: writes ----------
+
+    public async Task<GetCustomerResponse> CreateAsync(AddCustomerRequest request)
+    {
+        if (await _repository.EmailExistsAsync(request.Email))
+            throw new ConflictException($"A customer with email {request.Email} already exists."); // -> 409
+
+        var customer = new Customer
+        {
+            FirstName = request.FirstName,
+            LastName = request.LastName,
+            Email = request.Email,
+            CustomerPhoneNumber = (request.PhoneNumbers ?? new())
+                .Select(n => new CustomerPhone { PhoneNumber = n })
+                .ToList()
+        };
+
+        await _repository.AddAsync(customer); // EF saves the customer, then the phones with the new id
+        return ToResponse(customer);
+    }
+
+    public async Task<GetCustomerResponse> UpdateAsync(long customerId, UpdateCustomerRequest request)
+    {
+        Customer customer = await _repository.GetForUpdateAsync(customerId)
+                            ?? throw new NotFoundException($"Customer {customerId} not found."); // -> 404
+
+        if (request.FirstName is not null) customer.FirstName = request.FirstName;
+        if (request.LastName is not null) customer.LastName = request.LastName;
+
+        if (request.Email is not null && request.Email != customer.Email)
+        {
+            if (await _repository.EmailExistsAsync(request.Email))
+                throw new ConflictException($"A customer with email {request.Email} already exists."); // -> 409
+            customer.Email = request.Email;
+        }
+
+        if (request.PhoneNumbers is not null)
+        {
+            List<string> wanted = request.PhoneNumbers.Distinct().ToList();
+
+            // remove numbers that aren't in the new list
+            customer.CustomerPhoneNumber.RemoveAll(p => !wanted.Contains(p.PhoneNumber));
+
+            // add numbers that are new
+            foreach (string number in wanted)
+                if (!customer.CustomerPhoneNumber.Any(p => p.PhoneNumber == number))
+                    customer.CustomerPhoneNumber.Add(new CustomerPhone { PhoneNumber = number });
+        }
+
+        await _repository.SaveAsync(); // EF writes only what changed
+        return ToResponse(customer);
+    }
+
     // ---------- Mappers: model -> DTO (private helpers) ----------
 
     private static GetCustomerResponse ToResponse(Customer c) => new(
