@@ -2,7 +2,8 @@ using HighlineMotors.VehicleEnums;
 
 namespace back.dtos;
 
-public record VehicleSummaryResponse(   string Vin,
+public record VehicleSummaryResponse(  
+    string Vin,
     int ModelYear,
     string Make,
     string Model,

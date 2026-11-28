@@ -7,7 +7,6 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <Folder Include="back\models\" />
         <Folder Include="docs\" />
         <Folder Include="front\" />
     </ItemGroup>

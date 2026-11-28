@@ -10,9 +10,7 @@ public class Vehicle
 
     [Key] public string Vin { get; internal set; }
     public List<VehicleHistory> VehicleHistory { get; internal set; } = new List<VehicleHistory>();
-
-    // ---------- Specs (set once by the Builder: internal set) ----------
-
+    
     public int ModelYear { get; internal set; }
     public string Make { get; internal set; }
     public string Model { get; internal set; }

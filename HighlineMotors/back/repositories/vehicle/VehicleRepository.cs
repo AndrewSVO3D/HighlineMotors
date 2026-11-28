@@ -7,7 +7,6 @@ namespace back.repositories;
 
 public class VehicleRepository : IVehicleRepository
 {
-    // ---------- Dependencies ----------
 
     private readonly DatabaseContext _db; // HTTP connection to Postgres 
 
@@ -15,9 +14,7 @@ public class VehicleRepository : IVehicleRepository
     {
         _db = db;
     }
-
-    // ---------- Vehicles: reads (no tracking) ----------
-
+    
     public async Task<List<Vehicle>> GetAllAsync() // Get all vehicles  
     {
         return await _db.Vehicles // 

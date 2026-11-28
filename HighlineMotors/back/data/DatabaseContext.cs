@@ -1,3 +1,4 @@
+using back.models.customer;
 using HighlineMotors;
 using HighlineMotors.back.vehicle;
 using Microsoft.EntityFrameworkCore;
@@ -10,6 +11,8 @@ public class DatabaseContext : DbContext
 
     public DbSet<Vehicle> Vehicles { get; set; }
     public DbSet<VehicleHistory> VehicleHistories { get; set; }
+    public DbSet<Customer> Customers { get; set; }
+    
 
     // ---------- Constructors ----------
 
@@ -52,6 +55,12 @@ public class DatabaseContext : DbContext
 
             h.HasKey(x => new { x.Vin, x.VehicleHistoryId });
             h.Property(x => x.VehicleHistoryId).ValueGeneratedNever();
+        });
+        
+        model.Entity<Customer>(c =>
+        {
+            c.ToTable("customer");
+            c.HasKey(x => x.CustomerId);
         });
     }
 }
