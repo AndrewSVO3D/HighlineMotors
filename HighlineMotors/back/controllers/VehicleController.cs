@@ -22,4 +22,19 @@ public class VehiclesController : ControllerBase
     [HttpGet("{vin}")]
     public async Task<ActionResult<VehicleResponse>> GetByVin(string vin)
         => Ok(await _service.GetByVinAsync(vin));
+
+    [HttpGet("{vin}/history")]
+    public async Task<ActionResult<List<VehicleHistoryResponse>>> GetHistory(string vin)
+        => Ok(await _service.GetHistoryAsync(vin));
+
+    [HttpPost]
+    public async Task<ActionResult<VehicleResponse>> CreateAsync(CreateVehicleRequest request)
+    {
+        VehicleResponse response = await _service.CreateAsync(request);
+        return CreatedAtAction(nameof(GetByVin), new { vin = response.Vin }, response);
+    }
+    [HttpPatch("{vin}")]
+    public async Task<ActionResult<VehicleResponse>> Update(string vin, UpdateVehicleRequest request)
+        => Ok(await _service.UpdateAsync(vin, request));
+    
 }

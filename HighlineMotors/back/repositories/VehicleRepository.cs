@@ -1,30 +1,63 @@
 using back.data;
 using HighlineMotors;
+using HighlineMotors.back.vehicle;
 using Microsoft.EntityFrameworkCore;
 
 namespace back.repositories;
 
 public class VehicleRepository : IVehicleRepository
 {
-    private readonly DatabaseContext _db;
+    private readonly DatabaseContext _db; // HTTP connection to Postgres 
 
     public VehicleRepository(DatabaseContext db)
     {
         _db = db;
     }
 
-    public async Task<List<Vehicle>> GetAllAsync()
+    public async Task<List<Vehicle>> GetAllAsync() // Get all vehicles  
     {
-        return await _db.Vehicles
-            .AsNoTracking()
+        return await _db.Vehicles // 
+            .AsNoTracking() // Data read only
             .ToListAsync();
     }
 
-    public async Task<Vehicle?> GetByVinAsync(string vin)
+    public async Task<Vehicle?> GetByVinAsync(string vin) // Get a specific vehicle by vin
     {
         return await _db.Vehicles
-            .Include(v => v.VehicleHistory)
-            .AsNoTracking()
-            .FirstOrDefaultAsync(v => v.Vin == vin);
+            .Include(v => v.VehicleHistory) // Include vehicle history with vehicle
+            .AsNoTracking() // Data read only
+            .FirstOrDefaultAsync(v => v.Vin == vin); // Check if the first result that is queried from the database 
+    }
+
+    public async Task<bool> ExistsAsync(string vin) // method to check to see if vin exists in DB
+    {
+        return await _db.Vehicles.AnyAsync(v => v.Vin == vin); // boolean value to check if vehicle exists in database 
+    }
+
+    public async Task AddAsync(Vehicle vehicle)
+    {
+        _db.Vehicles.Add(vehicle); // stages the vehicle to be added to the DB
+        await _db.SaveChangesAsync(); // database transaction commit / checkout 
+    }
+
+    public async Task SaveAsync()
+    {
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task<List<VehicleHistory>> GetHistoryAsync(string vin)
+    {
+        return await _db.VehicleHistories
+            .Where(h => h.Vin == vin) // check where vin is equal to passed in VIN 
+            .OrderBy(h => h.VehicleHistoryId) // put vehicle service records in order           
+            .AsNoTracking() // Data read only
+            .ToListAsync(); // run SQL
+    }
+
+    public async Task<Vehicle?> GetForUpdateAsync(string vin)
+    {
+        return await _db.Vehicles
+            .Include(v => v.VehicleHistory) // Include vehicle history 
+            .FirstOrDefaultAsync(v => v.Vin == vin); // must be matching vehicle
     }
 }

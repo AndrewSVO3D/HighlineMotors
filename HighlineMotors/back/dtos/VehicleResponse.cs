@@ -1,3 +1,4 @@
+using HighlineMotors.back.vehicle;
 using HighlineMotors.VehicleEnums;
 
 namespace back.dtos;
