@@ -1,0 +1,1357 @@
+{
+  "info": {
+    "_postman_id": "5ce7b26f-2cb9-46bb-8f53-ee37f6bf9546",
+    "name": "HighlineMotors Tests",
+    "description": "Automated tests for the Vehicles and Vehicle History endpoints. Run the whole collection with Run (Collection Runner) in order. Each run creates a new test car whose VIN starts with TEST.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Vehicles",
+      "item": [
+        {
+          "name": "Health check: API and database are up",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// New 17-character test VIN for every run: \"TEST\" + 13 digits of the current time.",
+                  "// Every run creates a fresh car, so the POST tests never collide with a previous run.",
+                  "pm.collectionVariables.set(\"testVin\", \"TEST\" + Date.now().toString().slice(-13));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"API and database report Healthy\", () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.status).to.eql(\"Healthy\");",
+                  "    pm.expect(body.database).to.eql(\"Healthy\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET all vehicles returns summaries",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const cars = pm.response.json();",
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Returns a non-empty array\", () => {",
+                  "    pm.expect(cars).to.be.an(\"array\").that.is.not.empty;",
+                  "});",
+                  "pm.test(\"Every car has the summary fields and a 17-character VIN\", () => {",
+                  "    cars.forEach(c => {",
+                  "        pm.expect(c).to.include.all.keys(\"vin\", \"modelYear\", \"make\", \"model\", \"trim\",",
+                  "            \"paintColor\", \"mileage\", \"price\", \"bodyType\", \"vehicleStatus\");",
+                  "        pm.expect(c.vin).to.have.lengthOf(17);",
+                  "    });",
+                  "});",
+                  "pm.test(\"Summaries do NOT include service history (keeps GET all fast)\", () => {",
+                  "    cars.forEach(c => pm.expect(c).to.not.have.property(\"vehicleHistory\"));",
+                  "});",
+                  "pm.test(\"Enums come back as strings, not numbers\", () => {",
+                  "    cars.forEach(c => {",
+                  "        pm.expect(c.vehicleStatus).to.be.oneOf([\"AVAILABLE\", \"IN_SERVICE\", \"RESERVED\", \"SOLD\"]);",
+                  "        pm.expect(c.bodyType).to.be.a(\"string\");",
+                  "    });",
+                  "});",
+                  "pm.test(\"The Golf GTI is in the inventory\", () => {",
+                  "    pm.expect(cars.map(c => c.vin)).to.include(pm.collectionVariables.get(\"gtiVin\"));",
+                  "});",
+                  "pm.test(\"Responds in under 1 second\", () => pm.expect(pm.response.responseTime).to.be.below(1000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicles"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET the Golf GTI by VIN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const car = pm.response.json();",
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"It's the right car\", () => {",
+                  "    pm.expect(car.vin).to.eql(pm.collectionVariables.get(\"gtiVin\"));",
+                  "    pm.expect(car.make).to.eql(\"Volkswagen\");",
+                  "    pm.expect(car.modelYear).to.eql(2020);",
+                  "});",
+                  "pm.test(\"Full details include specs and history\", () => {",
+                  "    pm.expect(car).to.include.all.keys(\"cylinders\", \"horsepower\", \"torque\", \"gears\", \"seats\", \"mpg\",",
+                  "        \"drivetrain\", \"transmission\", \"engineLayout\", \"fuel\", \"roofType\", \"vehicleHistory\");",
+                  "    pm.expect(car.vehicleHistory).to.be.an(\"array\").that.is.not.empty;",
+                  "});",
+                  "pm.test(\"History is sorted by id 1, 2, 3, ...\", () => {",
+                  "    car.vehicleHistory.forEach((h, i) => pm.expect(h.vehicleHistoryId).to.eql(i + 1));",
+                  "});",
+                  "pm.test(\"Car mileage is at least the last service record's mileage\", () => {",
+                  "    const last = car.vehicleHistory[car.vehicleHistory.length - 1];",
+                  "    pm.expect(car.mileage).to.be.at.least(last.mileage);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicles/{{gtiVin}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicles",
+                "{{gtiVin}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET unknown VIN returns 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Body is ProblemDetails from GlobalExceptionHandler\", () => {",
+                  "    const p = pm.response.json();",
+                  "    pm.expect(p.status).to.eql(404);",
+                  "    pm.expect(p.title).to.eql(\"Not found\");",
+                  "    pm.expect(p.detail).to.include(\"NOPE0000000000000\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicles/NOPE0000000000000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicles",
+                "NOPE0000000000000"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST create a new test vehicle",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const testVin = pm.collectionVariables.get(\"testVin\");",
+                  "const sent = JSON.parse(pm.request.body.raw.replace(\"{{testVin}}\", testVin));",
+                  "const car = pm.response.json();",
+                  "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Location header points at GET /api/vehicles/{vin}\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Location\")).to.include(\"/api/vehicles/\" + testVin);",
+                  "});",
+                  "pm.test(\"Every field we sent comes back the same (Builder copied them all)\", () => {",
+                  "    Object.keys(sent).forEach(k => pm.expect(car[k], k).to.eql(sent[k]));",
+                  "});",
+                  "pm.test(\"A brand-new car has no service history\", () => {",
+                  "    pm.expect(car.vehicleHistory).to.be.an(\"array\").that.is.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicles"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vin\": \"{{testVin}}\",\n  \"modelYear\": 2021,\n  \"make\": \"Volkswagen\",\n  \"model\": \"Golf R\",\n  \"trim\": \"Base\",\n  \"paintColor\": \"Lapiz Blue\",\n  \"mileage\": 10000,\n  \"price\": 38500.0,\n  \"vehicleStatus\": \"AVAILABLE\",\n  \"cylinders\": 4,\n  \"horsepower\": 315,\n  \"torque\": 295,\n  \"gears\": 7,\n  \"seats\": 5,\n  \"mpg\": 26.5,\n  \"bodyType\": \"HATCHBACK\",\n  \"drivetrain\": \"AWD\",\n  \"transmission\": \"AUTOMATIC\",\n  \"engineLayout\": \"INLINE\",\n  \"fuel\": \"GAS\",\n  \"roofType\": \"SUNROOF\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST same VIN again returns 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 Conflict\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Conflict message names the VIN\", () => {",
+                  "    const p = pm.response.json();",
+                  "    pm.expect(p.title).to.eql(\"Conflict\");",
+                  "    pm.expect(p.detail).to.include(pm.collectionVariables.get(\"testVin\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicles"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vin\": \"{{testVin}}\",\n  \"modelYear\": 2021,\n  \"make\": \"Volkswagen\",\n  \"model\": \"Golf R\",\n  \"trim\": \"Base\",\n  \"paintColor\": \"Lapiz Blue\",\n  \"mileage\": 10000,\n  \"price\": 38500.0,\n  \"vehicleStatus\": \"AVAILABLE\",\n  \"cylinders\": 4,\n  \"horsepower\": 315,\n  \"torque\": 295,\n  \"gears\": 7,\n  \"seats\": 5,\n  \"mpg\": 26.5,\n  \"bodyType\": \"HATCHBACK\",\n  \"drivetrain\": \"AWD\",\n  \"transmission\": \"AUTOMATIC\",\n  \"engineLayout\": \"INLINE\",\n  \"fuel\": \"GAS\",\n  \"roofType\": \"SUNROOF\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST invalid vehicle returns 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Validation errors name the bad fields (VIN length, seats range)\", () => {",
+                  "    const errors = pm.response.json().errors;",
+                  "    pm.expect(errors).to.have.property(\"Vin\");",
+                  "    pm.expect(errors).to.have.property(\"Seats\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicles"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vin\": \"SHORT\",\n  \"modelYear\": 2021,\n  \"make\": \"Volkswagen\",\n  \"model\": \"Golf R\",\n  \"trim\": \"Base\",\n  \"paintColor\": \"Lapiz Blue\",\n  \"mileage\": 10000,\n  \"price\": 38500.0,\n  \"vehicleStatus\": \"AVAILABLE\",\n  \"cylinders\": 4,\n  \"horsepower\": 315,\n  \"torque\": 295,\n  \"gears\": 7,\n  \"seats\": 0,\n  \"mpg\": 26.5,\n  \"bodyType\": \"HATCHBACK\",\n  \"drivetrain\": \"AWD\",\n  \"transmission\": \"AUTOMATIC\",\n  \"engineLayout\": \"INLINE\",\n  \"fuel\": \"GAS\",\n  \"roofType\": \"SUNROOF\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST unknown enum value returns 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Bad Request for fuel = NUCLEAR\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicles"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vin\": \"BADENUM0000000000\",\n  \"modelYear\": 2021,\n  \"make\": \"Volkswagen\",\n  \"model\": \"Golf R\",\n  \"trim\": \"Base\",\n  \"paintColor\": \"Lapiz Blue\",\n  \"mileage\": 10000,\n  \"price\": 38500.0,\n  \"vehicleStatus\": \"AVAILABLE\",\n  \"cylinders\": 4,\n  \"horsepower\": 315,\n  \"torque\": 295,\n  \"gears\": 7,\n  \"seats\": 5,\n  \"mpg\": 26.5,\n  \"bodyType\": \"HATCHBACK\",\n  \"drivetrain\": \"AWD\",\n  \"transmission\": \"AUTOMATIC\",\n  \"engineLayout\": \"INLINE\",\n  \"fuel\": \"NUCLEAR\",\n  \"roofType\": \"SUNROOF\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST without JSON content type returns 415",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"415 Unsupported Media Type\", () => pm.response.to.have.status(415));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "text/plain"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicles"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "not json"
+            }
+          }
+        },
+        {
+          "name": "GET the new test vehicle by VIN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"It was really saved to the database\", () => {",
+                  "    const car = pm.response.json();",
+                  "    pm.expect(car.vin).to.eql(pm.collectionVariables.get(\"testVin\"));",
+                  "    pm.expect(car.model).to.eql(\"Golf R\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicles/{{testVin}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicles",
+                "{{testVin}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "PATCH price and status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const car = pm.response.json();",
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Price and status changed\", () => {",
+                  "    pm.expect(car.price).to.eql(36999.99);",
+                  "    pm.expect(car.vehicleStatus).to.eql(\"RESERVED\");",
+                  "});",
+                  "pm.test(\"Fields we didn't send stay the same\", () => {",
+                  "    pm.expect(car.paintColor).to.eql(\"Lapiz Blue\");",
+                  "    pm.expect(car.mileage).to.eql(10000);",
+                  "    pm.expect(car.make).to.eql(\"Volkswagen\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicles/{{testVin}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicles",
+                "{{testVin}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": 36999.99,\n  \"vehicleStatus\": \"RESERVED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH paint color only",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const car = pm.response.json();",
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Only the color changed\", () => {",
+                  "    pm.expect(car.paintColor).to.eql(\"Pure White\");",
+                  "    pm.expect(car.price).to.eql(36999.99);",
+                  "    pm.expect(car.vehicleStatus).to.eql(\"RESERVED\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicles/{{testVin}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicles",
+                "{{testVin}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paintColor\": \"Pure White\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH empty paint color returns 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error is on PaintColor\", () => {",
+                  "    pm.expect(pm.response.json().errors).to.have.property(\"PaintColor\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicles/{{testVin}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicles",
+                "{{testVin}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paintColor\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH negative price returns 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error is on Price\", () => {",
+                  "    pm.expect(pm.response.json().errors).to.have.property(\"Price\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicles/{{testVin}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicles",
+                "{{testVin}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": -5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH unknown VIN returns 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicles/NOPE0000000000000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicles",
+                "NOPE0000000000000"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": 1000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Vehicle History",
+      "item": [
+        {
+          "name": "GET the GTI's real service history",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const history = pm.response.json();",
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Has the 37 imported records (or more if you've added some)\", () => {",
+                  "    pm.expect(history.length).to.be.at.least(37);",
+                  "});",
+                  "pm.test(\"Each record has id, mileage, serviceMsg and a YYYY-MM-DD date\", () => {",
+                  "    history.forEach(h => {",
+                  "        pm.expect(h).to.have.all.keys(\"vehicleHistoryId\", \"mileage\", \"serviceMsg\", \"dateEntered\");",
+                  "        pm.expect(h.serviceMsg).to.be.a(\"string\").and.not.empty;",
+                  "        pm.expect(h.dateEntered).to.match(/^\\d{4}-\\d{2}-\\d{2}$/);",
+                  "    });",
+                  "});",
+                  "pm.test(\"Ids run 1, 2, 3, ... with no gaps\", () => {",
+                  "    history.forEach((h, i) => pm.expect(h.vehicleHistoryId).to.eql(i + 1));",
+                  "});",
+                  "pm.test(\"Mileage never goes backwards\", () => {",
+                  "    for (let i = 1; i < history.length; i++)",
+                  "        pm.expect(history[i].mileage, \"record \" + history[i].vehicleHistoryId)",
+                  "            .to.be.at.least(history[i - 1].mileage);",
+                  "});",
+                  "pm.test(\"Dates never go backwards\", () => {",
+                  "    for (let i = 1; i < history.length; i++)",
+                  "        pm.expect(history[i].dateEntered >= history[i - 1].dateEntered,",
+                  "            \"record \" + history[i].vehicleHistoryId).to.be.true;",
+                  "});",
+                  "pm.test(\"First record is the APR Stage 1 Tune\", () => {",
+                  "    pm.expect(history[0].serviceMsg).to.eql(\"APR Stage 1 Tune\");",
+                  "    pm.expect(history[0].mileage).to.eql(33823);",
+                  "    pm.expect(history[0].dateEntered).to.eql(\"2023-05-08\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicles/{{gtiVin}}/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicles",
+                "{{gtiVin}}",
+                "history"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET history for unknown VIN returns 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404 Not Found (not an empty list)\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicles/NOPE0000000000000/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicles",
+                "NOPE0000000000000",
+                "history"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET history of the new test vehicle is empty",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Empty array\", () => pm.expect(pm.response.json()).to.be.an(\"array\").that.is.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicles/{{testVin}}/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicles",
+                "{{testVin}}",
+                "history"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST first history record",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const h = pm.response.json();",
+                  "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"First record gets id 1\", () => pm.expect(h.vehicleHistoryId).to.eql(1));",
+                  "pm.test(\"Saved what we sent\", () => {",
+                  "    pm.expect(h.serviceMsg).to.eql(\"Oil Change\");",
+                  "    pm.expect(h.mileage).to.eql(12000);",
+                  "    pm.expect(h.dateEntered).to.eql(\"2026-01-15\");",
+                  "});",
+                  "pm.test(\"Location header points at the history endpoint\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Location\")).to.include(\"/history\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicles/{{testVin}}/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicles",
+                "{{testVin}}",
+                "history"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serviceMsg\": \"Oil Change\",\n  \"mileage\": 12000,\n  \"dateEntered\": \"2026-01-15\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST second record without a date uses today",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const h = pm.response.json();",
+                  "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Second record gets id 2 (Count + 1)\", () => pm.expect(h.vehicleHistoryId).to.eql(2));",
+                  "pm.test(\"Missing date defaults to today\", () => {",
+                  "    const d = new Date();",
+                  "    const today = d.getFullYear() + \"-\" + String(d.getMonth() + 1).padStart(2, \"0\") + \"-\" + String(d.getDate()).padStart(2, \"0\");",
+                  "    pm.expect(h.dateEntered).to.eql(today);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicles/{{testVin}}/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicles",
+                "{{testVin}}",
+                "history"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serviceMsg\": \"Tire Rotation\",\n  \"mileage\": 15000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST same mileage as last record is allowed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 Created (equal mileage is OK)\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Gets id 3\", () => pm.expect(pm.response.json().vehicleHistoryId).to.eql(3));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicles/{{testVin}}/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicles",
+                "{{testVin}}",
+                "history"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serviceMsg\": \"Wiper Change\",\n  \"mileage\": 15000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST lower mileage returns 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Bad Request (mileage can't go backwards)\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Message comes from Vehicle.AddServiceHistoryRecord\", () => {",
+                  "    const p = pm.response.json();",
+                  "    pm.expect(p.title).to.eql(\"Invalid request\");",
+                  "    pm.expect(p.detail).to.include(\"Mileage cannot be lower\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicles/{{testVin}}/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicles",
+                "{{testVin}}",
+                "history"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serviceMsg\": \"Odometer rollback\",\n  \"mileage\": 9000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST empty service message returns 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error is on ServiceMsg\", () => {",
+                  "    pm.expect(pm.response.json().errors).to.have.property(\"ServiceMsg\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicles/{{testVin}}/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicles",
+                "{{testVin}}",
+                "history"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serviceMsg\": \"\",\n  \"mileage\": 16000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST negative mileage returns 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error is on Mileage\", () => {",
+                  "    pm.expect(pm.response.json().errors).to.have.property(\"Mileage\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicles/{{testVin}}/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicles",
+                "{{testVin}}",
+                "history"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serviceMsg\": \"Bad data\",\n  \"mileage\": -1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST history for unknown VIN returns 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicles/NOPE0000000000000/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicles",
+                "NOPE0000000000000",
+                "history"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serviceMsg\": \"Oil Change\",\n  \"mileage\": 1000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET test vehicle history has 3 records in order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const history = pm.response.json();",
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Exactly 3 records (the rejected ones were not saved)\", () => {",
+                  "    pm.expect(history).to.have.lengthOf(3);",
+                  "});",
+                  "pm.test(\"Ids 1, 2, 3 in order\", () => {",
+                  "    pm.expect(history.map(h => h.vehicleHistoryId)).to.eql([1, 2, 3]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicles/{{testVin}}/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicles",
+                "{{testVin}}",
+                "history"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET test vehicle: mileage follows the latest record",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const car = pm.response.json();",
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Car mileage was updated to 15000 by the history POST\", () => {",
+                  "    pm.expect(car.mileage).to.eql(15000);",
+                  "});",
+                  "pm.test(\"History is included on the full vehicle\", () => {",
+                  "    pm.expect(car.vehicleHistory).to.have.lengthOf(3);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicles/{{testVin}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicles",
+                "{{testVin}}"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:5000"
+    },
+    {
+      "key": "gtiVin",
+      "value": "3VW5T7AU5LM008021"
+    },
+    {
+      "key": "testVin",
+      "value": ""
+    }
+  ]
+}
