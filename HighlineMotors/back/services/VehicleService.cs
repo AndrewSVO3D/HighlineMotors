@@ -79,4 +79,17 @@ public class VehicleService : IVehicleService
         List<VehicleHistory> history = await _repository.GetHistoryAsync(vin);
         return history.Select(ToHistory).ToList();
     }
+    
+    public async Task<VehicleHistoryResponse> AddHistoryAsync(string vin, AddVehicleHistoryRequest request)
+    {
+        // 1. Load the car WITH its history (tracked), or 404
+        Vehicle vehicle = await _repository.GetForUpdateAsync(vin)
+                          ?? throw new NotFoundException($"Vehicle {vin} not found.");
+        vehicle.Mileage = request.Mileage;
+        vehicle.AddServiceHistoryRecord(
+            request.ServiceMsg,
+            request.DateEntered ?? DateOnly.FromDateTime(DateTime.Today));
+        await _repository.SaveAsync();
+        return ToHistory(vehicle.VehicleHistory.Last());
+    }
 }

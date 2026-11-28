@@ -8,4 +8,5 @@ public interface IVehicleService
     Task<VehicleResponse> CreateAsync(CreateVehicleRequest request);
     Task<List<VehicleHistoryResponse>> GetHistoryAsync(string vin);
     Task<VehicleResponse> UpdateAsync(string vin, UpdateVehicleRequest request);
+    Task<VehicleHistoryResponse> AddHistoryAsync(string vin, AddVehicleHistoryRequest request);
 }

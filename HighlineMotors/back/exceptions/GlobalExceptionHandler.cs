@@ -18,6 +18,7 @@ public class GlobalExceptionHandler : IExceptionHandler
     {
         var (status, title, detail) = exception switch
         {
+            ArgumentException => (StatusCodes.Status400BadRequest, "Invalid request", exception.Message),
             NotFoundException => (StatusCodes.Status404NotFound, "Not found", exception.Message),
             ConflictException => (StatusCodes.Status409Conflict, "Conflict", exception.Message),
             DbUpdateException => (StatusCodes.Status409Conflict, "Data conflict",
