@@ -8,15 +8,13 @@ public class Vehicle
 {
     // ---------- Identity + relationships ----------
 
-    [Key] public string Vin { get; internal set; }
+    [Key] public string Vin { get; internal set; }  = null!;
     public List<VehicleHistory> VehicleHistory { get; internal set; } = new List<VehicleHistory>();
-
-    // ---------- Specs (set once by the Builder: internal set) ----------
-
-    public int ModelYear { get; internal set; }
-    public string Make { get; internal set; }
-    public string Model { get; internal set; }
-    public string Trim { get; internal set; }
+    
+    public int ModelYear { get; internal set; } 
+    public string Make { get; internal set; } = null!;
+    public string Model { get; internal set; } = null!;
+    public string Trim { get; internal set; } = null!;
     public int Cylinders { get; internal set; }
     public int Torque { get; internal set; }
     public int Horsepower { get; internal set; }
@@ -32,7 +30,7 @@ public class Vehicle
 
     // ---------- Changeable fields (public set, used by PATCH) ----------
 
-    public string PaintColor { get; set; }
+    public string PaintColor { get; set; } = null!;
     public int Mileage { get; set; }
     public decimal Price { get; set; }
     public VehicleStatus VehicleStatus { get; set; }

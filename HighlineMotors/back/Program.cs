@@ -3,6 +3,7 @@ using back.data;
 using back.dtos;
 using back.exceptions;
 using back.repositories;
+using back.repositories.customer;
 using back.services;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
@@ -27,6 +28,8 @@ public class Program
         // ---------- Dependency injection: repositories + services ----------
         builder.Services.AddScoped<IVehicleRepository, VehicleRepository>();
         builder.Services.AddScoped<IVehicleService, VehicleService>();
+        builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
+        builder.Services.AddScoped<ICustomerService, CustomerService>();
 
         // global exceptions
         builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
@@ -39,11 +42,12 @@ public class Program
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen();
 
-        // ---------- Request pipeline (order matters) ----------
+        // ---------- Request pipeline ----------
         var app = builder.Build();
         app.UseExceptionHandler(); 
         app.UseSwagger();
         app.UseSwaggerUI();
+        app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();
         app.MapHealthChecks("/health", new HealthCheckOptions
         {
             ResponseWriter = async (context, report) =>
@@ -59,21 +63,5 @@ public class Program
         });
         app.MapControllers();
         app.Run();
-        
-//       VehicleBuilder vehicleBuilder = new VehicleBuilder();
-//       VehicleAssemblyDirector director = new VehicleAssemblyDirector(vehicleBuilder);
-//       Vehicle GolfGTI = director.AssembleVehicle("3VW5T7AU5LM008021", 2020, "Volkswagen", "Golf GTI", "Autobahn",
-//           "Dark Iron Blue",
-//           79500, 19500.00m, 23.5m, 4, VehicleStatus.SOLD, 4, 250, 296, 6, BodyType.HATCHBACK, Drivetrain.FWD,
-//           TransmissionType.MANUAL, EngineLayout.INLINE, FuelType.GAS, RoofType.SUNROOF);
-//       Console.WriteLine(GolfGTI + "\n");
-//       GolfGTI.AddServiceHistoryRecord("Oil change",
-//           new DateOnly(DateTime.Now.Year, DateTime.Now.Month, DateTime.Now.Day));
-//       foreach (VehicleHistory entry in GolfGTI.VehicleHistory)
-//           Console.WriteLine(entry.ToString());
-//
-//       using var database = new DatabaseContext();
-//       Vehicle fromDb = database.Vehicles.Include(v => v.VehicleHistory).First();
-//       Console.WriteLine(fromDb + "\n");
     }
 }

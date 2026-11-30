@@ -1,7 +1,7 @@
-namespace HighlineMotors;
+namespace back.models.employee;
 
 public class Salesperson : Employee
 {
-    private decimal CommissionRate { get; set; }
-    private int SalesTarget { get; set; }
+    public decimal? CommissionRate { get; internal set; }   
+    public int? SalesTarget { get; internal set; }         
 }

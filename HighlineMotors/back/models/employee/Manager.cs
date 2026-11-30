@@ -1,6 +1,6 @@
-namespace HighlineMotors;
+namespace back.models.employee;
 
 public class Manager : Employee
 {
-    private string department;
+    public string? Department { get; internal set; }   // nullable column -> string?
 }
