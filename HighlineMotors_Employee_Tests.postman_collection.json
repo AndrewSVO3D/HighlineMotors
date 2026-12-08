@@ -1,0 +1,1582 @@
+{
+  "info": {
+    "_postman_id": "06ea2373-399d-4257-b325-de5d0e7a5235",
+    "name": "HighlineMotors Employee Tests",
+    "description": "Automated tests for the Employees endpoints (GET, POST, PATCH), including the MANAGER / SALESPERSON / EMPLOYEE roles. Run the whole collection with Run (Collection Runner) in order. Each run creates a manager, a salesperson and a plain employee whose emails end in @highline.test.\n\nCleanup SQL:\nDELETE FROM employee_phone WHERE employee_id IN (SELECT employee_id FROM employee WHERE email LIKE '%@highline.test');\nDELETE FROM manager WHERE manager_id IN (SELECT employee_id FROM employee WHERE email LIKE '%@highline.test');\nDELETE FROM salesperson WHERE salesperson_id IN (SELECT employee_id FROM employee WHERE email LIKE '%@highline.test');\nDELETE FROM employee WHERE email LIKE '%@highline.test';",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Employees: reads",
+      "item": [
+        {
+          "name": "Health check: API and database are up",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"API and database report Healthy\", () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.status).to.eql(\"Healthy\");",
+                  "    pm.expect(b.database).to.eql(\"Healthy\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET all employees",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "function checkShape(e) {",
+                  "    pm.expect(e).to.have.property(\"employeeId\").that.is.a(\"number\");",
+                  "    pm.expect(e).to.have.property(\"firstName\").that.is.a(\"string\");",
+                  "    pm.expect(e).to.have.property(\"lastName\").that.is.a(\"string\");",
+                  "    pm.expect(e).to.have.property(\"email\").that.is.a(\"string\");",
+                  "    pm.expect(e).to.have.property(\"phoneNumbers\").that.is.an(\"array\");",
+                  "    pm.expect([\"EMPLOYEE\", \"MANAGER\", \"SALESPERSON\"]).to.include(e.role);",
+                  "    if (e.role !== \"MANAGER\") pm.expect(e.department, \"only managers have a department\").to.be.null;",
+                  "    if (e.role !== \"SALESPERSON\") {",
+                  "        pm.expect(e.commissionRate, \"only salespeople have a commission\").to.be.null;",
+                  "        pm.expect(e.salesTarget, \"only salespeople have a sales target\").to.be.null;",
+                  "    }",
+                  "}",
+                  "const list = pm.response.json();",
+                  "pm.test(\"Returns a list of employees with roles and phone lists\", () => {",
+                  "    pm.expect(list).to.be.an(\"array\").that.is.not.empty;",
+                  "    list.forEach(checkShape);",
+                  "});",
+                  "pm.test(\"List is ordered by employeeId\", () => {",
+                  "    const ids = list.map(e => e.employeeId);",
+                  "    pm.expect(ids).to.eql([...ids].sort((a, b) => a - b));",
+                  "});",
+                  "if (list[0]) pm.collectionVariables.set(\"firstEmployeeId\", list[0].employeeId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET first employee by id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "function checkShape(e) {",
+                  "    pm.expect(e).to.have.property(\"employeeId\").that.is.a(\"number\");",
+                  "    pm.expect(e).to.have.property(\"firstName\").that.is.a(\"string\");",
+                  "    pm.expect(e).to.have.property(\"lastName\").that.is.a(\"string\");",
+                  "    pm.expect(e).to.have.property(\"email\").that.is.a(\"string\");",
+                  "    pm.expect(e).to.have.property(\"phoneNumbers\").that.is.an(\"array\");",
+                  "    pm.expect([\"EMPLOYEE\", \"MANAGER\", \"SALESPERSON\"]).to.include(e.role);",
+                  "    if (e.role !== \"MANAGER\") pm.expect(e.department, \"only managers have a department\").to.be.null;",
+                  "    if (e.role !== \"SALESPERSON\") {",
+                  "        pm.expect(e.commissionRate, \"only salespeople have a commission\").to.be.null;",
+                  "        pm.expect(e.salesTarget, \"only salespeople have a sales target\").to.be.null;",
+                  "    }",
+                  "}",
+                  "pm.test(\"Returns the employee that was asked for\", () => {",
+                  "    const e = pm.response.json();",
+                  "    checkShape(e);",
+                  "    pm.expect(e.employeeId).to.eql(Number(pm.collectionVariables.get(\"firstEmployeeId\")));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{firstEmployeeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{firstEmployeeId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET unknown employee id returns 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Error says the employee was not found\", () => {",
+                  "    pm.expect(pm.response.json().detail).to.include(\"999999999\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/999999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "999999999"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET non-number id returns 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404 Not Found (the :long route only matches numbers)\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "abc"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Employees: create (POST)",
+      "item": [
+        {
+          "name": "POST create a test manager",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// New emails and phone numbers each run, so nothing collides with an earlier run.",
+                  "const stamp = Date.now();",
+                  "pm.collectionVariables.set(\"managerEmail\", \"emp\" + stamp + \"m@highline.test\");",
+                  "pm.collectionVariables.set(\"salesEmail\", \"emp\" + stamp + \"s@highline.test\");",
+                  "pm.collectionVariables.set(\"plainEmail\", \"emp\" + stamp + \"e@highline.test\");",
+                  "const tail = stamp.toString().slice(-7);",
+                  "pm.collectionVariables.set(\"phone1\", \"555\" + tail);",
+                  "pm.collectionVariables.set(\"phone2\", \"556\" + tail);",
+                  "pm.collectionVariables.set(\"phone3\", \"557\" + tail);",
+                  "pm.collectionVariables.set(\"phone4\", \"558\" + tail);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+                  "function checkShape(e) {",
+                  "    pm.expect(e).to.have.property(\"employeeId\").that.is.a(\"number\");",
+                  "    pm.expect(e).to.have.property(\"firstName\").that.is.a(\"string\");",
+                  "    pm.expect(e).to.have.property(\"lastName\").that.is.a(\"string\");",
+                  "    pm.expect(e).to.have.property(\"email\").that.is.a(\"string\");",
+                  "    pm.expect(e).to.have.property(\"phoneNumbers\").that.is.an(\"array\");",
+                  "    pm.expect([\"EMPLOYEE\", \"MANAGER\", \"SALESPERSON\"]).to.include(e.role);",
+                  "    if (e.role !== \"MANAGER\") pm.expect(e.department, \"only managers have a department\").to.be.null;",
+                  "    if (e.role !== \"SALESPERSON\") {",
+                  "        pm.expect(e.commissionRate, \"only salespeople have a commission\").to.be.null;",
+                  "        pm.expect(e.salesTarget, \"only salespeople have a sales target\").to.be.null;",
+                  "    }",
+                  "}",
+                  "const e = pm.response.json();",
+                  "pm.test(\"Saved as a MANAGER with a department\", () => {",
+                  "    checkShape(e);",
+                  "    pm.expect(e.role).to.eql(\"MANAGER\");",
+                  "    pm.expect(e.department).to.eql(\"Sales\");",
+                  "});",
+                  "pm.test(\"Body echoes what was sent\", () => {",
+                  "    pm.expect(e.firstName).to.eql(\"Test\");",
+                  "    pm.expect(e.lastName).to.eql(\"Manager\");",
+                  "    pm.expect(e.email).to.eql(pm.collectionVariables.get(\"managerEmail\"));",
+                  "    pm.expect([...e.phoneNumbers].sort()).to.eql([...[pm.collectionVariables.get(\"phone1\"), pm.collectionVariables.get(\"phone2\")]].sort());",
+                  "});",
+                  "pm.test(\"Location header points at the new employee\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Location\")).to.include(\"/api/employees/\" + e.employeeId);",
+                  "});",
+                  "pm.collectionVariables.set(\"managerId\", e.employeeId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Test\",\n  \"lastName\": \"Manager\",\n  \"email\": \"{{managerEmail}}\",\n  \"phoneNumbers\": [\"{{phone1}}\", \"{{phone2}}\"],\n  \"role\": \"MANAGER\",\n  \"department\": \"Sales\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET the new manager by id (role survives a reload)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Comes back from the DB as a MANAGER (manager row exists)\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e.role).to.eql(\"MANAGER\");",
+                  "    pm.expect(e.department).to.eql(\"Sales\");",
+                  "    pm.expect([...e.phoneNumbers].sort()).to.eql([...[pm.collectionVariables.get(\"phone1\"), pm.collectionVariables.get(\"phone2\")]].sort());",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{managerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{managerId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST create a test salesperson",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+                  "function checkShape(e) {",
+                  "    pm.expect(e).to.have.property(\"employeeId\").that.is.a(\"number\");",
+                  "    pm.expect(e).to.have.property(\"firstName\").that.is.a(\"string\");",
+                  "    pm.expect(e).to.have.property(\"lastName\").that.is.a(\"string\");",
+                  "    pm.expect(e).to.have.property(\"email\").that.is.a(\"string\");",
+                  "    pm.expect(e).to.have.property(\"phoneNumbers\").that.is.an(\"array\");",
+                  "    pm.expect([\"EMPLOYEE\", \"MANAGER\", \"SALESPERSON\"]).to.include(e.role);",
+                  "    if (e.role !== \"MANAGER\") pm.expect(e.department, \"only managers have a department\").to.be.null;",
+                  "    if (e.role !== \"SALESPERSON\") {",
+                  "        pm.expect(e.commissionRate, \"only salespeople have a commission\").to.be.null;",
+                  "        pm.expect(e.salesTarget, \"only salespeople have a sales target\").to.be.null;",
+                  "    }",
+                  "}",
+                  "const e = pm.response.json();",
+                  "pm.test(\"Saved as a SALESPERSON with commission and target\", () => {",
+                  "    checkShape(e);",
+                  "    pm.expect(e.role).to.eql(\"SALESPERSON\");",
+                  "    pm.expect(e.commissionRate).to.eql(5);",
+                  "    pm.expect(e.salesTarget).to.eql(20);",
+                  "    pm.expect(e.department).to.be.null;",
+                  "});",
+                  "pm.collectionVariables.set(\"salesId\", e.employeeId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Test\",\n  \"lastName\": \"Seller\",\n  \"email\": \"{{salesEmail}}\",\n  \"phoneNumbers\": [\"{{phone3}}\"],\n  \"role\": \"SALESPERSON\",\n  \"commissionRate\": 5,\n  \"salesTarget\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET the new salesperson by id (role survives a reload)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Comes back from the DB as a SALESPERSON (salesperson row exists)\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e.role).to.eql(\"SALESPERSON\");",
+                  "    pm.expect(e.commissionRate).to.eql(5);",
+                  "    pm.expect(e.salesTarget).to.eql(20);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{salesId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{salesId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST plain employee with no role and no phones",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+                  "function checkShape(e) {",
+                  "    pm.expect(e).to.have.property(\"employeeId\").that.is.a(\"number\");",
+                  "    pm.expect(e).to.have.property(\"firstName\").that.is.a(\"string\");",
+                  "    pm.expect(e).to.have.property(\"lastName\").that.is.a(\"string\");",
+                  "    pm.expect(e).to.have.property(\"email\").that.is.a(\"string\");",
+                  "    pm.expect(e).to.have.property(\"phoneNumbers\").that.is.an(\"array\");",
+                  "    pm.expect([\"EMPLOYEE\", \"MANAGER\", \"SALESPERSON\"]).to.include(e.role);",
+                  "    if (e.role !== \"MANAGER\") pm.expect(e.department, \"only managers have a department\").to.be.null;",
+                  "    if (e.role !== \"SALESPERSON\") {",
+                  "        pm.expect(e.commissionRate, \"only salespeople have a commission\").to.be.null;",
+                  "        pm.expect(e.salesTarget, \"only salespeople have a sales target\").to.be.null;",
+                  "    }",
+                  "}",
+                  "const e = pm.response.json();",
+                  "pm.test(\"Role defaults to EMPLOYEE with no extras\", () => {",
+                  "    checkShape(e);",
+                  "    pm.expect(e.role).to.eql(\"EMPLOYEE\");",
+                  "    pm.expect(e.phoneNumbers).to.be.empty;",
+                  "});",
+                  "pm.collectionVariables.set(\"plainId\", e.employeeId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Plain\",\n  \"lastName\": \"Employee\",\n  \"email\": \"{{plainEmail}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST same email again returns 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 Conflict\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Error names the duplicate email\", () => {",
+                  "    pm.expect(pm.response.json().detail).to.include(pm.collectionVariables.get(\"managerEmail\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Copy\",\n  \"lastName\": \"Cat\",\n  \"email\": \"{{managerEmail}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST unknown role returns 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Bad Request (JANITOR is not an EmployeeRole)\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Bad\",\n  \"lastName\": \"Role\",\n  \"email\": \"bad.role@highline.test\",\n  \"role\": \"JANITOR\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST commission over 100 returns 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Validation error mentions CommissionRate\", () => {",
+                  "    pm.expect(JSON.stringify(pm.response.json()).toLowerCase()).to.include(\"commissionrate\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Too\",\n  \"lastName\": \"Greedy\",\n  \"email\": \"too.greedy@highline.test\",\n  \"role\": \"SALESPERSON\",\n  \"commissionRate\": 150\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST missing email returns 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Validation error mentions Email\", () => {",
+                  "    pm.expect(JSON.stringify(pm.response.json()).toLowerCase()).to.include(\"email\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"No\",\n  \"lastName\": \"Email\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST invalid email returns 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Validation error mentions Email\", () => {",
+                  "    pm.expect(JSON.stringify(pm.response.json()).toLowerCase()).to.include(\"email\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Bad\",\n  \"lastName\": \"Email\",\n  \"email\": \"not-an-email\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST without JSON content type returns 415",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"415 Unsupported Media Type\", () => pm.response.to.have.status(415));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "text/plain"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"firstName\": \"Plain\", \"lastName\": \"Text\", \"email\": \"plain@highline.test\" }",
+              "options": {
+                "raw": {
+                  "language": "text"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Employees: update (PATCH)",
+      "item": [
+        {
+          "name": "PATCH manager first name only",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const e = pm.response.json();",
+                  "pm.test(\"First name changed\", () => pm.expect(e.firstName).to.eql(\"Updated\"));",
+                  "pm.test(\"Everything else stayed the same\", () => {",
+                  "    pm.expect(e.lastName).to.eql(\"Manager\");",
+                  "    pm.expect(e.email).to.eql(pm.collectionVariables.get(\"managerEmail\"));",
+                  "    pm.expect(e.role).to.eql(\"MANAGER\");",
+                  "    pm.expect(e.department).to.eql(\"Sales\");",
+                  "    pm.expect(e.phoneNumbers).to.have.lengthOf(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{managerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{managerId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Updated\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH manager department",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Department changed\", () => pm.expect(pm.response.json().department).to.eql(\"Service\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{managerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{managerId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"department\": \"Service\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH manager with salesperson fields ignores them",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"A manager still has no commission or sales target\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e.role).to.eql(\"MANAGER\");",
+                  "    pm.expect(e.commissionRate).to.be.null;",
+                  "    pm.expect(e.salesTarget).to.be.null;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{managerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{managerId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"commissionRate\": 10,\n  \"salesTarget\": 99\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH salesperson commission and target",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Commission and target changed, still a SALESPERSON\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e.role).to.eql(\"SALESPERSON\");",
+                  "    pm.expect(e.commissionRate).to.eql(7.5);",
+                  "    pm.expect(e.salesTarget).to.eql(30);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{salesId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{salesId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"commissionRate\": 7.5,\n  \"salesTarget\": 30\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH replace manager phone list (keep one, drop one, add one)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phone list is exactly what was sent\", () => {",
+                  "    pm.expect([...pm.response.json().phoneNumbers].sort()).to.eql([...[pm.collectionVariables.get(\"phone2\"), pm.collectionVariables.get(\"phone4\")]].sort());",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{managerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{managerId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phoneNumbers\": [\"{{phone2}}\", \"{{phone4}}\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET manager after PATCH shows saved changes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Name, department and phones were really saved\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e.firstName).to.eql(\"Updated\");",
+                  "    pm.expect(e.department).to.eql(\"Service\");",
+                  "    pm.expect(e.phoneNumbers).to.have.lengthOf(2);",
+                  "    pm.expect(e.phoneNumbers).to.include(pm.collectionVariables.get(\"phone2\"));",
+                  "    pm.expect(e.phoneNumbers).to.not.include(pm.collectionVariables.get(\"phone1\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{managerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{managerId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "PATCH empty phone list removes all phones",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"phoneNumbers is now empty\", () => {",
+                  "    pm.expect(pm.response.json().phoneNumbers).to.be.an(\"array\").that.is.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{managerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{managerId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phoneNumbers\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH email to its own current email is allowed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK (same email is not a duplicate)\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{managerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{managerId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{managerEmail}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH email to another employee's email returns 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 Conflict\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Error names the duplicate email\", () => {",
+                  "    pm.expect(pm.response.json().detail).to.include(pm.collectionVariables.get(\"salesEmail\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{managerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{managerId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{salesEmail}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH invalid email returns 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Validation error mentions Email\", () => {",
+                  "    pm.expect(JSON.stringify(pm.response.json()).toLowerCase()).to.include(\"email\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{managerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{managerId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"not-an-email\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH negative sales target returns 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Validation error mentions SalesTarget\", () => {",
+                  "    pm.expect(JSON.stringify(pm.response.json()).toLowerCase()).to.include(\"salestarget\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{salesId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{salesId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"salesTarget\": -5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH one-letter first name returns 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Bad Request (minimum length is 2)\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Validation error mentions FirstName\", () => {",
+                  "    pm.expect(JSON.stringify(pm.response.json()).toLowerCase()).to.include(\"firstname\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{managerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{managerId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"A\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH unknown employee id returns 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/999999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "999999999"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Nobody\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH without JSON content type returns 415",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"415 Unsupported Media Type\", () => pm.response.to.have.status(415));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "text/plain"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{managerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{managerId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"firstName\": \"Plain\" }",
+              "options": {
+                "raw": {
+                  "language": "text"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Final check: manager has the expected end state",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Failed PATCHes changed nothing\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e.firstName).to.eql(\"Updated\");",
+                  "    pm.expect(e.email).to.eql(pm.collectionVariables.get(\"managerEmail\"));",
+                  "    pm.expect(e.role).to.eql(\"MANAGER\");",
+                  "    pm.expect(e.department).to.eql(\"Service\");",
+                  "    pm.expect(e.phoneNumbers).to.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{managerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{managerId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Final check: salesperson has the expected end state",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Failed PATCHes changed nothing\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e.role).to.eql(\"SALESPERSON\");",
+                  "    pm.expect(e.commissionRate).to.eql(7.5);",
+                  "    pm.expect(e.salesTarget).to.eql(30);",
+                  "    pm.expect(e.phoneNumbers).to.eql([pm.collectionVariables.get(\"phone3\")]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{salesId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{salesId}}"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:5000"
+    },
+    {
+      "key": "firstEmployeeId",
+      "value": ""
+    },
+    {
+      "key": "managerId",
+      "value": ""
+    },
+    {
+      "key": "salesId",
+      "value": ""
+    },
+    {
+      "key": "plainId",
+      "value": ""
+    },
+    {
+      "key": "managerEmail",
+      "value": ""
+    },
+    {
+      "key": "salesEmail",
+      "value": ""
+    },
+    {
+      "key": "plainEmail",
+      "value": ""
+    },
+    {
+      "key": "phone1",
+      "value": ""
+    },
+    {
+      "key": "phone2",
+      "value": ""
+    },
+    {
+      "key": "phone3",
+      "value": ""
+    },
+    {
+      "key": "phone4",
+      "value": ""
+    }
+  ]
+}

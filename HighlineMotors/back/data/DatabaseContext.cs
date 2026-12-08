@@ -1,5 +1,6 @@
 using back.models.customer;
 using back.models.employee;
+using back.models.leads;
 using HighlineMotors;
 using HighlineMotors.back.vehicle;
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +18,9 @@ public class DatabaseContext : DbContext
     public DbSet<Employee> Employees { get; set; }
     public DbSet<EmployeePhone> EmployeePhones { get; set; }
     
+    public DbSet<Lead> Leads { get; set; }
+    public DbSet<Deal> Deals { get; set; }
+    
     // ---------- Constructors ----------
     public DatabaseContext() { }
 
@@ -31,8 +35,6 @@ public class DatabaseContext : DbContext
         string connection = Environment.GetEnvironmentVariable("HIGHLINE_DB") ?? throw new InvalidOperationException("Environment Variable not set");
         options.UseNpgsql(connection).UseSnakeCaseNamingConvention();
     }
-
-    // ---------- Conventions + table mapping ----------
 
     protected override void ConfigureConventions(ModelConfigurationBuilder config)
     {
@@ -102,5 +104,28 @@ public class DatabaseContext : DbContext
 
         model.Entity<Salesperson>(s =>
             s.ToTable("salesperson", t => t.Property(x => x.EmployeeId).HasColumnName("salesperson_id")));
+        model.Entity<Lead>(l =>
+        {
+            l.ToTable("lead");
+            l.HasKey(x => x.LeadId);
+            l.HasOne(x => x.Customer).WithMany().HasForeignKey(x => x.CustomerId);
+            l.HasOne(x => x.Salesperson).WithMany().HasForeignKey(x => x.SalespersonId);
+
+            // vehicles the customer is interested in (join table vehicle_lead)
+            l.HasMany(x => x.CustomerInterest)
+                .WithMany()
+                .UsingEntity<Dictionary<string, object>>(
+                    "vehicle_lead",
+                    r => r.HasOne<Vehicle>().WithMany().HasForeignKey("vin"),
+                    j => j.HasOne<Lead>().WithMany().HasForeignKey("lead_id"));
+        });
+
+        model.Entity<Deal>(d =>
+        {
+            d.ToTable("deal");
+            d.HasKey(x => x.DealId);
+            d.HasOne(x => x.Lead).WithMany().HasForeignKey(x => x.LeadId);
+            d.HasOne(x => x.Vehicle).WithMany().HasForeignKey(x => x.Vin);
+        });
     }
 }
