@@ -1,0 +1,1154 @@
+{
+  "info": {
+    "_postman_id": "9a7d08cc-4401-4fea-bb41-ea6099ed2235",
+    "name": "HighlineMotors Customer Tests",
+    "description": "Automated tests for the Customers endpoints (GET, POST, PATCH). Run the whole collection with Run (Collection Runner) in order. Each run creates two test customers whose emails end in @highline.test.\n\nCleanup SQL:\nDELETE FROM customer_phone WHERE customer_id IN (SELECT customer_id FROM customer WHERE email LIKE '%@highline.test');\nDELETE FROM customer WHERE email LIKE '%@highline.test';",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Customers: reads",
+      "item": [
+        {
+          "name": "Health check: API and database are up",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Unique test emails for every run, so POST tests never collide with an earlier run.",
+                  "const stamp = Date.now();",
+                  "pm.collectionVariables.set(\"testEmail\", \"test\" + stamp + \"@highline.test\");",
+                  "pm.collectionVariables.set(\"secondEmail\", \"test\" + stamp + \"b@highline.test\");",
+                  "// Phone numbers: 555 + last 7 digits of the time.",
+                  "const tail = stamp.toString().slice(-7);",
+                  "pm.collectionVariables.set(\"phone1\", \"555\" + tail);",
+                  "pm.collectionVariables.set(\"phone2\", \"556\" + tail);",
+                  "pm.collectionVariables.set(\"phone3\", \"557\" + tail);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"API and database report Healthy\", () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.status).to.eql(\"Healthy\");",
+                  "    pm.expect(body.database).to.eql(\"Healthy\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET all customers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "function checkShape(c) {",
+                  "    pm.expect(c).to.have.property(\"customerId\").that.is.a(\"number\");",
+                  "    pm.expect(c).to.have.property(\"firstName\").that.is.a(\"string\");",
+                  "    pm.expect(c).to.have.property(\"lastName\").that.is.a(\"string\");",
+                  "    pm.expect(c).to.have.property(\"email\").that.is.a(\"string\");",
+                  "    pm.expect(c).to.have.property(\"phoneNumbers\").that.is.an(\"array\");",
+                  "}",
+                  "pm.test(\"Returns a list of customers with phone lists\", () => {",
+                  "    const list = pm.response.json();",
+                  "    pm.expect(list).to.be.an(\"array\").that.is.not.empty;",
+                  "    list.forEach(checkShape);",
+                  "});",
+                  "pm.test(\"List is ordered by customerId\", () => {",
+                  "    const ids = pm.response.json().map(c => c.customerId);",
+                  "    pm.expect(ids).to.eql([...ids].sort((a, b) => a - b));",
+                  "});",
+                  "// Remember the first customer for the next request.",
+                  "const first = pm.response.json()[0];",
+                  "if (first) pm.collectionVariables.set(\"firstCustomerId\", first.customerId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET first customer by id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "function checkShape(c) {",
+                  "    pm.expect(c).to.have.property(\"customerId\").that.is.a(\"number\");",
+                  "    pm.expect(c).to.have.property(\"firstName\").that.is.a(\"string\");",
+                  "    pm.expect(c).to.have.property(\"lastName\").that.is.a(\"string\");",
+                  "    pm.expect(c).to.have.property(\"email\").that.is.a(\"string\");",
+                  "    pm.expect(c).to.have.property(\"phoneNumbers\").that.is.an(\"array\");",
+                  "}",
+                  "pm.test(\"Returns the customer that was asked for\", () => {",
+                  "    const c = pm.response.json();",
+                  "    checkShape(c);",
+                  "    pm.expect(c.customerId).to.eql(Number(pm.collectionVariables.get(\"firstCustomerId\")));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers/{{firstCustomerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers",
+                "{{firstCustomerId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET unknown customer id returns 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Error says the customer was not found\", () => {",
+                  "    pm.expect(pm.response.json().detail).to.include(\"999999999\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers/999999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers",
+                "999999999"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET non-number id returns 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404 Not Found (the :long route only matches numbers)\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers/abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers",
+                "abc"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customers: create (POST)",
+      "item": [
+        {
+          "name": "POST create a test customer with two phones",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+                  "function checkShape(c) {",
+                  "    pm.expect(c).to.have.property(\"customerId\").that.is.a(\"number\");",
+                  "    pm.expect(c).to.have.property(\"firstName\").that.is.a(\"string\");",
+                  "    pm.expect(c).to.have.property(\"lastName\").that.is.a(\"string\");",
+                  "    pm.expect(c).to.have.property(\"email\").that.is.a(\"string\");",
+                  "    pm.expect(c).to.have.property(\"phoneNumbers\").that.is.an(\"array\");",
+                  "}",
+                  "const c = pm.response.json();",
+                  "pm.test(\"Body echoes what was sent\", () => {",
+                  "    checkShape(c);",
+                  "    pm.expect(c.firstName).to.eql(\"Test\");",
+                  "    pm.expect(c.lastName).to.eql(\"Customer\");",
+                  "    pm.expect(c.email).to.eql(pm.collectionVariables.get(\"testEmail\"));",
+                  "});",
+                  "pm.test(\"Both phone numbers were saved\", () => {",
+                  "    pm.expect([...c.phoneNumbers].sort()).to.eql([...[pm.collectionVariables.get(\"phone1\"), pm.collectionVariables.get(\"phone2\")]].sort());",
+                  "});",
+                  "pm.test(\"Postgres gave it a new id\", () => pm.expect(c.customerId).to.be.above(0));",
+                  "pm.test(\"Location header points at the new customer\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Location\")).to.include(\"/api/customers/\" + c.customerId);",
+                  "});",
+                  "pm.collectionVariables.set(\"testCustomerId\", c.customerId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Test\",\n  \"lastName\": \"Customer\",\n  \"email\": \"{{testEmail}}\",\n  \"phoneNumbers\": [\"{{phone1}}\", \"{{phone2}}\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET the new test customer by id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Customer and phones were really saved\", () => {",
+                  "    const c = pm.response.json();",
+                  "    pm.expect(c.email).to.eql(pm.collectionVariables.get(\"testEmail\"));",
+                  "    pm.expect([...c.phoneNumbers].sort()).to.eql([...[pm.collectionVariables.get(\"phone1\"), pm.collectionVariables.get(\"phone2\")]].sort());",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers/{{testCustomerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers",
+                "{{testCustomerId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST second test customer with no phones",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+                  "const c = pm.response.json();",
+                  "pm.test(\"phoneNumbers is an empty list, not missing\", () => {",
+                  "    pm.expect(c.phoneNumbers).to.be.an(\"array\").that.is.empty;",
+                  "});",
+                  "pm.collectionVariables.set(\"secondCustomerId\", c.customerId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Second\",\n  \"lastName\": \"Tester\",\n  \"email\": \"{{secondEmail}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST same email again returns 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 Conflict\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Error names the duplicate email\", () => {",
+                  "    pm.expect(pm.response.json().detail).to.include(pm.collectionVariables.get(\"testEmail\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Copy\",\n  \"lastName\": \"Cat\",\n  \"email\": \"{{testEmail}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST missing email returns 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Validation error mentions Email\", () => {",
+                  "    pm.expect(JSON.stringify(pm.response.json().errors).toLowerCase()).to.include(\"email\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"No\",\n  \"lastName\": \"Email\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST invalid email returns 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Validation error mentions Email\", () => {",
+                  "    pm.expect(JSON.stringify(pm.response.json().errors).toLowerCase()).to.include(\"email\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Bad\",\n  \"lastName\": \"Email\",\n  \"email\": \"not-an-email\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST first name over 50 characters returns 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Validation error mentions FirstName\", () => {",
+                  "    pm.expect(JSON.stringify(pm.response.json().errors).toLowerCase()).to.include(\"firstname\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"lastName\": \"Long\",\n  \"email\": \"long.name@highline.test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST without JSON content type returns 415",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"415 Unsupported Media Type\", () => pm.response.to.have.status(415));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "text/plain"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"firstName\": \"Plain\", \"lastName\": \"Text\", \"email\": \"plain@highline.test\" }",
+              "options": {
+                "raw": {
+                  "language": "text"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customers: update (PATCH)",
+      "item": [
+        {
+          "name": "PATCH first name only",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const c = pm.response.json();",
+                  "pm.test(\"First name changed\", () => pm.expect(c.firstName).to.eql(\"Updated\"));",
+                  "pm.test(\"Everything else stayed the same\", () => {",
+                  "    pm.expect(c.lastName).to.eql(\"Customer\");",
+                  "    pm.expect(c.email).to.eql(pm.collectionVariables.get(\"testEmail\"));",
+                  "    pm.expect(c.phoneNumbers).to.have.lengthOf(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers/{{testCustomerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers",
+                "{{testCustomerId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Updated\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH replace phone list (keep one, drop one, add one)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phone list is exactly what was sent\", () => {",
+                  "    pm.expect([...pm.response.json().phoneNumbers].sort()).to.eql([...[pm.collectionVariables.get(\"phone2\"), pm.collectionVariables.get(\"phone3\")]].sort());",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers/{{testCustomerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers",
+                "{{testCustomerId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phoneNumbers\": [\"{{phone2}}\", \"{{phone3}}\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET after PATCH shows the new phone list",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Removed number is really gone and the new one is saved\", () => {",
+                  "    const c = pm.response.json();",
+                  "    pm.expect([...c.phoneNumbers].sort()).to.eql([...[pm.collectionVariables.get(\"phone2\"), pm.collectionVariables.get(\"phone3\")]].sort());",
+                  "    pm.expect(c.firstName).to.eql(\"Updated\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers/{{testCustomerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers",
+                "{{testCustomerId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "PATCH empty phone list removes all phones",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"phoneNumbers is now empty\", () => {",
+                  "    pm.expect(pm.response.json().phoneNumbers).to.be.an(\"array\").that.is.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers/{{testCustomerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers",
+                "{{testCustomerId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phoneNumbers\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH email to its own current email is allowed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK (same email is not a duplicate)\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers/{{testCustomerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers",
+                "{{testCustomerId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testEmail}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH email to another customer's email returns 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 Conflict\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Error names the duplicate email\", () => {",
+                  "    pm.expect(pm.response.json().detail).to.include(pm.collectionVariables.get(\"secondEmail\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers/{{testCustomerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers",
+                "{{testCustomerId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{secondEmail}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH invalid email returns 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Validation error mentions Email\", () => {",
+                  "    pm.expect(JSON.stringify(pm.response.json().errors).toLowerCase()).to.include(\"email\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers/{{testCustomerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers",
+                "{{testCustomerId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"not-an-email\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH one-letter first name returns 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Bad Request (minimum length is 2)\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Validation error mentions FirstName\", () => {",
+                  "    pm.expect(JSON.stringify(pm.response.json().errors).toLowerCase()).to.include(\"firstname\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers/{{testCustomerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers",
+                "{{testCustomerId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"A\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH unknown customer id returns 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers/999999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers",
+                "999999999"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Nobody\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH without JSON content type returns 415",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"415 Unsupported Media Type\", () => pm.response.to.have.status(415));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "text/plain"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers/{{testCustomerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers",
+                "{{testCustomerId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"firstName\": \"Plain\" }",
+              "options": {
+                "raw": {
+                  "language": "text"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Final check: test customer has the expected end state",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Failed PATCHes changed nothing\", () => {",
+                  "    const c = pm.response.json();",
+                  "    pm.expect(c.firstName).to.eql(\"Updated\");",
+                  "    pm.expect(c.email).to.eql(pm.collectionVariables.get(\"testEmail\"));",
+                  "    pm.expect(c.phoneNumbers).to.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/customers/{{testCustomerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "customers",
+                "{{testCustomerId}}"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:5000"
+    },
+    {
+      "key": "firstCustomerId",
+      "value": ""
+    },
+    {
+      "key": "testCustomerId",
+      "value": ""
+    },
+    {
+      "key": "secondCustomerId",
+      "value": ""
+    },
+    {
+      "key": "testEmail",
+      "value": ""
+    },
+    {
+      "key": "secondEmail",
+      "value": ""
+    },
+    {
+      "key": "phone1",
+      "value": ""
+    },
+    {
+      "key": "phone2",
+      "value": ""
+    },
+    {
+      "key": "phone3",
+      "value": ""
+    }
+  ]
+}
