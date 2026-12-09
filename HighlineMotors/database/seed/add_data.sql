@@ -213,3 +213,4 @@ select 'parts_specialist', count(*) from parts_specialist union all
 select 'employee_phone', count(*) from employee_phone union all
 select 'part', count(*) from part;
 
+UPDATE employee SET firebase_uid = 'Smft5UYhSQbOrp0EF4YLrNOrcCc2' WHERE employee_id = 1;

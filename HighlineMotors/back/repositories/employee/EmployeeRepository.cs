@@ -17,7 +17,8 @@ public class EmployeeRepository : IEmployeeRepository
 
     // ---------- Employees: reads (no tracking) ----------
 
-    public async Task<List<Employee>> GetAllAsync() // every employee; EF joins manager + salesperson and returns the right type
+    public async Task<List<Employee>>
+        GetAllAsync() // every employee; EF joins manager + salesperson and returns the right type
     {
         return await _db.Employees
             .AsNoTracking()
@@ -33,6 +34,12 @@ public class EmployeeRepository : IEmployeeRepository
             .Include(e => e.EmployeePhoneNumber)
             .FirstOrDefaultAsync(e => e.EmployeeId == employeeId);
     }
+
+    public async Task<Employee?> GetFirebaseUIDAsync(string uid)
+    {
+        return await _db.Employees.AsNoTracking().FirstOrDefaultAsync(e => e.FirebaseUid == uid);
+    }
+
 
     public async Task<bool> EmailExistsAsync(string email) // true if an employee already uses this email
     {
@@ -52,7 +59,7 @@ public class EmployeeRepository : IEmployeeRepository
 
     public async Task AddAsync(Employee employee)
     {
-        _db.Employees.Add(employee);   // a Manager also gets a manager row, a Salesperson a salesperson row
+        _db.Employees.Add(employee); // a Manager also gets a manager row, a salesperson gets a row
         await _db.SaveChangesAsync();
     }
 

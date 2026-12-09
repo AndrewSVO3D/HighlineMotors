@@ -8,6 +8,6 @@ public class Employee
     public string FirstName { get; internal set; } = null!;
     public string LastName { get; internal set; } = null!;
     public string Email { get; internal set; } = null!;
-
+    public string? FirebaseUid { get; internal set; }
     public List<EmployeePhone> EmployeePhoneNumber { get; internal set; } = new();
 }
