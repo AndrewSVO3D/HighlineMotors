@@ -1,6 +1,7 @@
 using back.models.customer;
 using back.models.employee;
 using back.models.leads;
+using back.models.sale;
 using HighlineMotors;
 using HighlineMotors.back.vehicle;
 using Microsoft.EntityFrameworkCore;
@@ -17,11 +18,14 @@ public class DatabaseContext : DbContext
     public DbSet<CustomerPhone> CustomerPhones { get; set; }
     public DbSet<Employee> Employees { get; set; }
     public DbSet<EmployeePhone> EmployeePhones { get; set; }
-    
+
     public DbSet<Lead> Leads { get; set; }
     public DbSet<Deal> Deals { get; set; }
-    
+    public DbSet<Sale> Sales { get; set; }
+    public DbSet<Commission> Commissions { get; set; }
+
     // ---------- Constructors ----------
+
     public DatabaseContext() { }
 
     public DatabaseContext(DbContextOptions<DatabaseContext> options) : base(options) { }   // used by the web API
@@ -32,7 +36,8 @@ public class DatabaseContext : DbContext
     {
         if (options.IsConfigured) return;   // Program.cs already set it up
 
-        string connection = Environment.GetEnvironmentVariable("HIGHLINE_DB") ?? throw new InvalidOperationException("Environment Variable not set");
+        string connection = Environment.GetEnvironmentVariable("HIGHLINE_DB") ??
+                            throw new InvalidOperationException("Environment Variable not set");
         options.UseNpgsql(connection).UseSnakeCaseNamingConvention();
     }
 
@@ -43,6 +48,8 @@ public class DatabaseContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder model)
     {
+        // ---------- Vehicles ----------
+
         model.Entity<Vehicle>(v =>
         {
             v.ToTable("vehicle");
@@ -56,23 +63,18 @@ public class DatabaseContext : DbContext
         model.Entity<VehicleHistory>(h =>
         {
             h.ToTable("vehicle_history");
-
             h.HasKey(x => new { x.Vin, x.VehicleHistoryId });
             h.Property(x => x.VehicleHistoryId).ValueGeneratedNever();
         });
-        
-        model.Entity<Customer>(c =>
-        {
-            c.ToTable("customer");
-            c.HasKey(x => x.CustomerId);
-        });
-        
+
+        // ---------- Customers ----------
+
         model.Entity<Customer>(c =>
         {
             c.ToTable("customer");
             c.HasKey(x => x.CustomerId);
 
-            c.HasMany(x => x.CustomerPhoneNumber)      // one customer -> many phones
+            c.HasMany(x => x.CustomerPhoneNumber)   // one customer -> many phones
                 .WithOne()
                 .HasForeignKey(p => p.CustomerId);
         });
@@ -80,15 +82,18 @@ public class DatabaseContext : DbContext
         model.Entity<CustomerPhone>(p =>
         {
             p.ToTable("customer_phone");
-            p.HasKey(x => new { x.CustomerId, x.PhoneNumber }); // two-column key, like vehicle_history
+            p.HasKey(x => new { x.CustomerId, x.PhoneNumber });   // two-column key, like vehicle_history
         });
+
+        // ---------- Employees ----------
+
         model.Entity<Employee>(e =>
         {
             e.ToTable("employee");
             e.HasKey(x => x.EmployeeId);
-            e.UseTptMappingStrategy();                       // each subtype has its own table
+            e.UseTptMappingStrategy();   // each subtype has its own table
 
-            e.HasMany(x => x.EmployeePhoneNumber)            // one employee -> many phones
+            e.HasMany(x => x.EmployeePhoneNumber)   // one employee -> many phones
                 .WithOne()
                 .HasForeignKey(p => p.EmployeeId);
         });
@@ -104,6 +109,9 @@ public class DatabaseContext : DbContext
 
         model.Entity<Salesperson>(s =>
             s.ToTable("salesperson", t => t.Property(x => x.EmployeeId).HasColumnName("salesperson_id")));
+
+        // ---------- Leads + Deals ----------
+
         model.Entity<Lead>(l =>
         {
             l.ToTable("lead");
@@ -126,6 +134,26 @@ public class DatabaseContext : DbContext
             d.HasKey(x => x.DealId);
             d.HasOne(x => x.Lead).WithMany().HasForeignKey(x => x.LeadId);
             d.HasOne(x => x.Vehicle).WithMany().HasForeignKey(x => x.Vin);
+            d.HasOne(x => x.Sale).WithOne().HasForeignKey<Sale>(s => s.DealId);   // deal 1 -> 0..1 sale
+        });
+
+        // ---------- Sales + Commissions ----------
+
+        model.Entity<Sale>(s =>
+        {
+            s.ToTable("sale");
+            s.HasKey(x => x.SaleId);
+            s.Property(x => x.Tax).ValueGeneratedOnAdd();   // DB trigger sets it; EF reads it back after insert
+
+            s.HasMany(x => x.Commissions)   // one sale -> many commissions
+                .WithOne()
+                .HasForeignKey(c => c.SaleId);
+        });
+
+        model.Entity<Commission>(c =>
+        {
+            c.ToTable("commission");
+            c.HasKey(x => x.CommissionId);
         });
     }
 }
