@@ -20,4 +20,8 @@ public class AuthController : ControllerBase
         var employee = await _employeeService.GetByFirebaseUidAsync(uid);
         return employee == null ? Unauthorized() : Ok(employee);
     }
+
+    [Authorize(Roles = "MANAGER")]
+    [HttpGet("manager-only")]
+    public async Task<ActionResult> ManagerOnly() => Ok("Manager action");
 }

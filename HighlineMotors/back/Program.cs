@@ -1,4 +1,5 @@
-﻿using System.Text.Json.Serialization;
+﻿using System.Security.Claims;
+using System.Text.Json.Serialization;
 using back.data;
 using back.dtos;
 using back.exceptions;
@@ -50,7 +51,24 @@ public class Program
                 ValidAudience = "highlinemotors",
                 ValidateLifetime = true
             };
-        });
+            options.Events = new JwtBearerEvents
+            {
+                OnTokenValidated = async context =>
+                {
+                    string? uid = context.Principal?.FindFirst("user_id")?.Value;
+                    if (uid == null) return;
+
+                    var employees = context.HttpContext.RequestServices
+                        .GetRequiredService<IEmployeeService>();
+                    var employee = await employees.GetByFirebaseUidAsync(uid);
+                    if (employee == null) return; // logged in, but no role
+
+                    var identity = (ClaimsIdentity)context.Principal!.Identity!;
+                    identity.AddClaim(new Claim(ClaimTypes.Role, employee.Role.ToString()));
+                }
+            };
+        }
+            );
         builder.Services.AddAuthorization();
 
         // global exceptions
