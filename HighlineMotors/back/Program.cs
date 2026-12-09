@@ -7,6 +7,8 @@ using back.repositories.customer;
 using back.services;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 
 namespace back;
 
@@ -16,7 +18,8 @@ public class Program
     {
         var builder = WebApplication.CreateBuilder(args);
         // ---------- Database ----------
-        string connection = Environment.GetEnvironmentVariable("HIGHLINE_DB") ?? throw new InvalidOperationException("Environment Variable not set");
+        string connection = Environment.GetEnvironmentVariable("HIGHLINE_DB") ??
+                            throw new InvalidOperationException("Environment Variable not set");
         builder.Services.AddDbContext<DatabaseContext>(o =>
             o.UseNpgsql(connection).UseSnakeCaseNamingConvention());
 
@@ -31,11 +34,26 @@ public class Program
         builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
         builder.Services.AddScoped<ICustomerService, CustomerService>();
 
+        // ---------- Firebase authentication ----------
+        builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
+        {
+            options.Authority = "https://securetoken.google.com/highlinemotors";
+            options.TokenValidationParameters = new TokenValidationParameters
+            {
+                ValidateIssuer = true,
+                ValidIssuer = "https://securetoken.google.com/highlinemotors",
+                ValidateAudience = true,
+                ValidAudience = "highlinemotors",
+                ValidateLifetime = true
+            };
+        });
+        builder.Services.AddAuthorization();
+
         // global exceptions
         builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
         builder.Services.AddProblemDetails();
 
-       // health check
+        // health check
         builder.Services.AddHealthChecks().AddDbContextCheck<DatabaseContext>("database");
 
         // ---------- Swagger ----------
@@ -44,7 +62,7 @@ public class Program
 
         // ---------- Request pipeline ----------
         var app = builder.Build();
-        app.UseExceptionHandler(); 
+        app.UseExceptionHandler();
         app.UseSwagger();
         app.UseSwaggerUI();
         app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();
@@ -61,6 +79,8 @@ public class Program
                 });
             }
         });
+        app.UseAuthentication();
+        app.UseAuthorization();
         app.MapControllers();
         app.Run();
     }

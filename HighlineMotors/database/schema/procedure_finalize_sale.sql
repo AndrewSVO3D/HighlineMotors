@@ -23,7 +23,7 @@ begin
                         where deal.deal_id = p_deal_id), -- set deal equal to each other with a join
             current_date);
 
-    insert into commission (sale_id, amount, rate) -- calculate commision for salesperson 
+    insert into commission (sale_id, amount, rate) -- calculate commission for salesperson 
     values ((select sale_id from sale where deal_id = p_deal_id), -- select sale from deal,
             (select deal.deal_price * salesperson.commission_rate / 100 -- get the deal price and salesperson commission rate 
              from deal
