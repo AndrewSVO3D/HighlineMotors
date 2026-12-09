@@ -3,8 +3,7 @@ create table customer
     customer_id int generated always as identity primary key,
     first_name  varchar(50),
     last_name   varchar(50),
-    email       varchar(50) unique,
-    password    varchar(255) not null
+    email       varchar(50) unique
 );
 
 create table appointment
@@ -28,8 +27,7 @@ create table employee
     employee_id int generated always as identity primary key,
     first_name  varchar(50),
     last_name   varchar(50),
-    email       varchar(50) unique,
-    password    varchar(255) not null
+    email       varchar(50) unique
 );
 
 create table manager
@@ -85,7 +83,7 @@ create table vehicle
     mileage        int,
     vehicle_status varchar(50),
     price          numeric(10, 2),
-    paint_color varchar(50),
+    paint_color    varchar(50),
     cylinders      int,
     gears          int,
     horsepower     int,
@@ -238,20 +236,20 @@ create table commission
 );
 
 alter table vehicle
-    add constraint verify_vin_length check(character_length(vin)=17);
+    add constraint verify_vin_length check (character_length(vin) = 17);
 
 alter table vehicle
-    add constraint verify_vehicle_status check(vehicle_status in('IN_SERVICE','SOLD','RESERVED','AVAILABLE'));
+    add constraint verify_vehicle_status check (vehicle_status in ('IN_SERVICE', 'SOLD', 'RESERVED', 'AVAILABLE'));
 
 alter table deal
-add constraint verify_trade_in_value check(trade_in_value>=0 and trade_in_value<=deal_price);
+    add constraint verify_trade_in_value check (trade_in_value >= 0 and trade_in_value <= deal_price);
 
 alter table finance
-add constraint verify_loan_amount check(loan_amount>0),
-add constraint verify_interest_rate check(interest_rate>=0);
+    add constraint verify_loan_amount check (loan_amount > 0),
+    add constraint verify_interest_rate check (interest_rate >= 0);
 
 alter table deal
-add constraint verify_deal_status check(status in ('REJECTED','PENDING','ACCEPTED'));
+    add constraint verify_deal_status check (status in ('REJECTED', 'PENDING', 'ACCEPTED'));
 
 alter table lead
     add constraint verify_lead_status
@@ -270,8 +268,8 @@ alter table purchase_order
         check (status in ('PENDING', 'ORDERED', 'RECEIVED', 'CANCELLED'));
 
 alter table customer
-alter column first_name set not null,
-alter column last_name set not null,
+    alter column first_name set not null,
+    alter column last_name set not null,
     alter column email set not null;
 
 alter table customer
@@ -280,47 +278,53 @@ alter table customer
 
 
 alter table employee
-alter column first_name set not null,
-alter column last_name set not null,
-alter column email set not null;
+    alter column first_name set not null,
+    alter column last_name set not null,
+    alter column email set not null;
 
 alter table employee
     alter column email set not null,
     add constraint verify_employee_email
         check (email ~* '^[A-Za-z0-9._%+-]+@highlinemotors\.com$');
 
-select count(*) from employee where email is null ;
+select count(*)
+from employee
+where email is null;
 
 alter table customer_phone
-    add constraint verify_customer_phone_format  check (phone_number ~ '^[0-9]{10}$');
+    add constraint verify_customer_phone_format check (phone_number ~ '^[0-9]{10}$');
 
 alter table employee_phone
-    add constraint verify_employee_phone_format  check (phone_number ~ '^[0-9]{10}$');
+    add constraint verify_employee_phone_format check (phone_number ~ '^[0-9]{10}$');
 
-insert into employee_phone(phone_number, employee_id) VALUES ('abc',15);
+insert into employee_phone(phone_number, employee_id)
+VALUES ('abc', 15);
 
 alter table commission
-add constraint verify_commission_rate check(rate>=0 and rate<=100);
+    add constraint verify_commission_rate check (rate >= 0 and rate <= 100);
 
 alter table salesperson
-add constraint verify_salesperson_commission_rate check(commission_rate>=0 and commission_rate<=100);
+    add constraint verify_salesperson_commission_rate check (commission_rate >= 0 and commission_rate <= 100);
 
 alter table mechanic
-add constraint verify_workhours check(hourly_rate>0);
+    add constraint verify_workhours check (hourly_rate > 0);
 
 alter table vehicle
-add constraint verify_vehicle_mileage check (mileage>=0);
+    add constraint verify_vehicle_mileage check (mileage >= 0);
 
 alter table vehicle
-    add constraint verify_vehicle_price check(price>0);
+    add constraint verify_vehicle_price check (price > 0);
 
 alter table work_order
-add constraint verify_work_hours check (labor_hours>0);
+    add constraint verify_work_hours check (labor_hours > 0);
 alter table work_order
-    add constraint verify_work_date check (close_date>=open_date);
+    add constraint verify_work_date check (close_date >= open_date);
 
 -- alter table vehicle drop constraint verify_status;
 -- alter table vehicle drop constraint vin;
 -- alter table vehicle drop constraint vin_char_length;
-alter table mechanic rename constraint verify_workhours to verify_mechanic_hourly_rate;
+alter table mechanic
+    rename constraint verify_workhours to verify_mechanic_hourly_rate;
 
+ALTER TABLE employee
+    ADD COLUMN firebase_uid VARCHAR(128) UNIQUE;

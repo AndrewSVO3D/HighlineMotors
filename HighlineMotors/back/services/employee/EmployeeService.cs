@@ -31,6 +31,13 @@ public class EmployeeService : IEmployeeService
         return ToResponse(employee);
     }
 
+    public async Task<GetEmployeeResponse?> GetByFirebaseUidAsync(string uid)
+    {
+        Employee employee = await _repository.GetFirebaseUIDAsync(uid) ??
+                            throw new NotFoundException($"Employee {uid} not found.");
+        return ToResponse(employee);
+    }
+
     // ---------- Employees: writes ----------
 
     public async Task<GetEmployeeResponse> CreateAsync(AddEmployeeRequest request)

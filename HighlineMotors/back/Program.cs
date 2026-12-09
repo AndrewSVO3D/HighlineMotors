@@ -1,12 +1,17 @@
-﻿using System.Text.Json.Serialization;
+﻿using System.Security.Claims;
+using System.Text.Json.Serialization;
 using back.data;
 using back.dtos;
 using back.exceptions;
 using back.repositories;
 using back.repositories.customer;
+using back.repositories.employee;
 using back.services;
+using back.services.employee;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 
 namespace back;
 
@@ -16,7 +21,8 @@ public class Program
     {
         var builder = WebApplication.CreateBuilder(args);
         // ---------- Database ----------
-        string connection = Environment.GetEnvironmentVariable("HIGHLINE_DB") ?? throw new InvalidOperationException("Environment Variable not set");
+        string connection = Environment.GetEnvironmentVariable("HIGHLINE_DB") ??
+                            throw new InvalidOperationException("Environment Variable not set");
         builder.Services.AddDbContext<DatabaseContext>(o =>
             o.UseNpgsql(connection).UseSnakeCaseNamingConvention());
 
@@ -30,12 +36,46 @@ public class Program
         builder.Services.AddScoped<IVehicleService, VehicleService>();
         builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
         builder.Services.AddScoped<ICustomerService, CustomerService>();
+        builder.Services.AddScoped<IEmployeeRepository, EmployeeRepository>();
+        builder.Services.AddScoped<IEmployeeService, EmployeeService>();
+
+        // ---------- Firebase authentication ----------
+        builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
+        {
+            options.Authority = "https://securetoken.google.com/highlinemotors";
+            options.TokenValidationParameters = new TokenValidationParameters
+            {
+                ValidateIssuer = true,
+                ValidIssuer = "https://securetoken.google.com/highlinemotors",
+                ValidateAudience = true,
+                ValidAudience = "highlinemotors",
+                ValidateLifetime = true
+            };
+            options.Events = new JwtBearerEvents
+            {
+                OnTokenValidated = async context =>
+                {
+                    string? uid = context.Principal?.FindFirst("user_id")?.Value;
+                    if (uid == null) return;
+
+                    var employees = context.HttpContext.RequestServices
+                        .GetRequiredService<IEmployeeService>();
+                    var employee = await employees.GetByFirebaseUidAsync(uid);
+                    if (employee == null) return; // logged in, but no role
+
+                    var identity = (ClaimsIdentity)context.Principal!.Identity!;
+                    identity.AddClaim(new Claim(ClaimTypes.Role, employee.Role.ToString()));
+                }
+            };
+        }
+            );
+        builder.Services.AddAuthorization();
 
         // global exceptions
         builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
         builder.Services.AddProblemDetails();
 
-       // health check
+        // health check
         builder.Services.AddHealthChecks().AddDbContextCheck<DatabaseContext>("database");
 
         // ---------- Swagger ----------
@@ -44,7 +84,7 @@ public class Program
 
         // ---------- Request pipeline ----------
         var app = builder.Build();
-        app.UseExceptionHandler(); 
+        app.UseExceptionHandler();
         app.UseSwagger();
         app.UseSwaggerUI();
         app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();
@@ -61,6 +101,8 @@ public class Program
                 });
             }
         });
+        app.UseAuthentication();
+        app.UseAuthorization();
         app.MapControllers();
         app.Run();
     }
