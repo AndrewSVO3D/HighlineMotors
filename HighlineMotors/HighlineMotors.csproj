@@ -7,7 +7,6 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <Folder Include="back\dtos\deal\" />
         <Folder Include="back\dtos\sale\" />
         <Folder Include="database\" />
         <Folder Include="docs\" />

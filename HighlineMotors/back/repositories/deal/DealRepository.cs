@@ -15,10 +15,10 @@ public class DealRepository : IDealRepository
 
     public async Task<List<Deal>> GetAllAsync()
     {
-        return await _db.Deals.AsNoTracking().ToListAsync();
+        return await _db.Deals.Include(d=>d.Sale).ThenInclude(s=>s!.Commissions).AsNoTracking().ToListAsync();
     }
 
-    public async Task<Deal?> GetById(long dealId)
+    public async Task<Deal?> GetByIdAsync(long dealId)
     {
         return await _db.Deals.Include(d => d.Sale)
             .ThenInclude(s => s!.Commissions)
@@ -30,18 +30,19 @@ public class DealRepository : IDealRepository
     {
         return await _db.Deals
             .Include(d => d.Lead)
-            .ThenInclude(l=>l.Salesperson)
-            .Include(d=>d.Vehicle)
+            .ThenInclude(l => l.Salesperson)
+            .Include(d => d.Vehicle)
             .FirstOrDefaultAsync(d => d.DealId == dealId);
     }
 
-    public Task AddAsync(Deal deal)
+    public async Task AddAsync(Deal deal)
     {
-        throw new NotImplementedException();
+        _db.Deals.Add(deal); // stages the vehicle to be added to the DB
+        await _db.SaveChangesAsync(); // database transaction commit / checkout 
     }
 
-    public Task SaveAsync()
+    public async Task SaveAsync()
     {
-        throw new NotImplementedException();
+        await _db.SaveChangesAsync();
     }
 }
