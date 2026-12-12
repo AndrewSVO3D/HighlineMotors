@@ -9,7 +9,7 @@ public class CustomerService : ICustomerService
 {
     // ---------- Dependencies ----------
 
-    private readonly ICustomerRepository _repository; // the service only talks to the repository
+    private readonly ICustomerRepository _repository; 
 
     public CustomerService(ICustomerRepository repository)
     {

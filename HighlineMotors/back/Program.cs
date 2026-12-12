@@ -5,9 +5,13 @@ using back.dtos;
 using back.exceptions;
 using back.repositories;
 using back.repositories.customer;
+using back.repositories.deal;
 using back.repositories.employee;
+using back.repositories.sale;
 using back.services;
+using back.services.deal;
 using back.services.employee;
+using back.services.sale;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -34,41 +38,49 @@ public class Program
         // ---------- Dependency injection: repositories + services ----------
         builder.Services.AddScoped<IVehicleRepository, VehicleRepository>();
         builder.Services.AddScoped<IVehicleService, VehicleService>();
+        
         builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
         builder.Services.AddScoped<ICustomerService, CustomerService>();
+        
         builder.Services.AddScoped<IEmployeeRepository, EmployeeRepository>();
         builder.Services.AddScoped<IEmployeeService, EmployeeService>();
+        
+        builder.Services.AddScoped<IDealRepository, DealRepository>();
+        builder.Services.AddScoped<IDealService, DealService>();
+        
+        builder.Services.AddScoped<ISaleRepository, SaleRepository>();
+        builder.Services.AddScoped<ISaleService, SaleService>();
 
         // ---------- Firebase authentication ----------
         builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
-        {
-            options.Authority = "https://securetoken.google.com/highlinemotors";
-            options.TokenValidationParameters = new TokenValidationParameters
             {
-                ValidateIssuer = true,
-                ValidIssuer = "https://securetoken.google.com/highlinemotors",
-                ValidateAudience = true,
-                ValidAudience = "highlinemotors",
-                ValidateLifetime = true
-            };
-            options.Events = new JwtBearerEvents
-            {
-                OnTokenValidated = async context =>
+                options.Authority = "https://securetoken.google.com/highlinemotors";
+                options.TokenValidationParameters = new TokenValidationParameters
                 {
-                    string? uid = context.Principal?.FindFirst("user_id")?.Value;
-                    if (uid == null) return;
+                    ValidateIssuer = true,
+                    ValidIssuer = "https://securetoken.google.com/highlinemotors",
+                    ValidateAudience = true,
+                    ValidAudience = "highlinemotors",
+                    ValidateLifetime = true
+                };
+                options.Events = new JwtBearerEvents
+                {
+                    OnTokenValidated = async context =>
+                    {
+                        string? uid = context.Principal?.FindFirst("user_id")?.Value;
+                        if (uid == null) return;
 
-                    var employees = context.HttpContext.RequestServices
-                        .GetRequiredService<IEmployeeService>();
-                    var employee = await employees.GetByFirebaseUidAsync(uid);
-                    if (employee == null) return; // logged in, but no role
+                        var employees = context.HttpContext.RequestServices
+                            .GetRequiredService<IEmployeeService>();
+                        var employee = await employees.GetByFirebaseUidAsync(uid);
+                        if (employee == null) return; // logged in, but no role
 
-                    var identity = (ClaimsIdentity)context.Principal!.Identity!;
-                    identity.AddClaim(new Claim(ClaimTypes.Role, employee.Role.ToString()));
-                }
-            };
-        }
-            );
+                        var identity = (ClaimsIdentity)context.Principal!.Identity!;
+                        identity.AddClaim(new Claim(ClaimTypes.Role, employee.Role.ToString()));
+                    }
+                };
+            }
+        );
         builder.Services.AddAuthorization();
 
         // global exceptions
