@@ -8,6 +8,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace back.data;
 
+/// <summary>
+/// The DatabaseContext class is the connection from C# to the PostgreSQL database.
+/// This class contains the mapping for each C# object to corresponding database table. 
+/// </summary>
+
 public class DatabaseContext : DbContext
 {
     // ---------- Tables ----------
@@ -18,7 +23,6 @@ public class DatabaseContext : DbContext
     public DbSet<CustomerPhone> CustomerPhones { get; set; }
     public DbSet<Employee> Employees { get; set; }
     public DbSet<EmployeePhone> EmployeePhones { get; set; }
-
     public DbSet<Lead> Leads { get; set; }
     public DbSet<Deal> Deals { get; set; }
     public DbSet<Sale> Sales { get; set; }
@@ -34,7 +38,7 @@ public class DatabaseContext : DbContext
 
     protected override void OnConfiguring(DbContextOptionsBuilder options)
     {
-        if (options.IsConfigured) return;   // Program.cs already set it up
+        if (options.IsConfigured) return;   
 
         string connection = Environment.GetEnvironmentVariable("HIGHLINE_DB") ??
                             throw new InvalidOperationException("Environment Variable not set");

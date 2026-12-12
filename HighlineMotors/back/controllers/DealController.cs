@@ -5,6 +5,12 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace HighlineMotors.back.controllers;
 
+/// <summary>
+/// The DealController class is dedicated to being an API controller for the Deal object. DealController inherits from ControllerBase, a given class for writing APIs.
+/// any calls or traffic sent to api/deals is handled in the controller layer. in this layer a request gets matched to a defined method and does two things:
+/// controller passes to the service layer and returns a response (200 OK or 404 Not Found, 500 Server Error, etc).
+/// </summary>
+
 [ApiController]
 [Route("api/deals")]
 public class DealController : ControllerBase

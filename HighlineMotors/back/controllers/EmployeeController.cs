@@ -4,6 +4,12 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace back.Controllers;
 
+/// <summary>
+/// The EmployeeController class is dedicated to being an API controller for the Employee object. EmployeeController inherits from ControllerBase, a given class for writing APIs.
+/// any calls or traffic sent to api/employees is handled in the controller layer. in this layer a request gets matched to a defined method and does two things:
+/// controller passes to the service layer and returns a response (200 OK or 404 Not Found, 500 Server Error, etc).
+/// </summary>
+
 [ApiController]
 [Route("api/employees")]
 public class EmployeeController : ControllerBase
