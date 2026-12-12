@@ -134,7 +134,7 @@ public class DatabaseContext : DbContext
             d.HasKey(x => x.DealId);
             d.HasOne(x => x.Lead).WithMany().HasForeignKey(x => x.LeadId);
             d.HasOne(x => x.Vehicle).WithMany().HasForeignKey(x => x.Vin);
-            d.HasOne(x => x.Sale).WithOne().HasForeignKey<Sale>(s => s.DealId);   // deal 1 -> 0..1 sale
+            d.HasOne(x => x.Sale).WithOne(s => s.Deal).HasForeignKey<Sale>(s => s.DealId); // deal 1 -> 0..1 sale
         });
 
         // ---------- Sales + Commissions ----------
@@ -154,6 +154,8 @@ public class DatabaseContext : DbContext
         {
             c.ToTable("commission");
             c.HasKey(x => x.CommissionId);
-        });
+        }
+            
+            );
     }
 }

@@ -22,7 +22,7 @@ public class DealService : IDealService
 
     public async Task<GetDealResponse> GetByIdAsync(long dealId)
     {
-        Deal deal = await _repository.GetByIdAsync(dealId);
+        Deal deal = await _repository.GetByIdAsync(dealId) ?? throw new NotFoundException($"Deal {dealId} not found.");
         return ToResponse(deal);
     }
 

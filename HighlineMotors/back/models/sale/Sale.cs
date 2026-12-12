@@ -11,4 +11,5 @@ public class Sale
     public DateOnly SaleDate { get; internal set; }
     public decimal? Tax { get; internal set; }
     public List<Commission> Commissions { get; internal set; } = new();
+    public Deal Deal { get; internal set; } = null!;
 }

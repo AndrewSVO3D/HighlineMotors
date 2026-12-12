@@ -7,9 +7,11 @@ using back.repositories;
 using back.repositories.customer;
 using back.repositories.deal;
 using back.repositories.employee;
+using back.repositories.sale;
 using back.services;
 using back.services.deal;
 using back.services.employee;
+using back.services.sale;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -45,6 +47,9 @@ public class Program
         
         builder.Services.AddScoped<IDealRepository, DealRepository>();
         builder.Services.AddScoped<IDealService, DealService>();
+        
+        builder.Services.AddScoped<ISaleRepository, SaleRepository>();
+        builder.Services.AddScoped<ISaleService, SaleService>();
 
         // ---------- Firebase authentication ----------
         builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>

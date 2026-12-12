@@ -6,6 +6,4 @@ public interface ISaleRepository
 {
     Task<List<Sale>> GetAllAsync();
     Task<Sale?> GetBySaleIdAsync(long id);
-    Task AddAsync(Sale sale);
-    Task SaveAsync();
 }
