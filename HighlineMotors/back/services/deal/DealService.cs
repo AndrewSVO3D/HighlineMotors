@@ -20,6 +20,12 @@ public class DealService : IDealService
         return deals.Select(d => ToResponse(d)).ToList();
     }
 
+    public async Task<List<GetDealResponse>> FindAsync(string? vin, long? customerId, DealStatus? status)
+    {
+        List<Deal> deals = await _repository.FindAsync(vin, customerId, status);
+        return deals.Select(d => ToResponse(d)).ToList();
+    }
+
     public async Task<GetDealResponse> GetByIdAsync(long dealId)
     {
         Deal deal = await _repository.GetByIdAsync(dealId) ?? throw new NotFoundException($"Deal {dealId} not found.");

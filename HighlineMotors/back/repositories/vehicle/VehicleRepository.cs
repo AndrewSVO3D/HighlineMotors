@@ -1,6 +1,7 @@
 using back.data;
 using HighlineMotors;
 using HighlineMotors.back.vehicle;
+using HighlineMotors.VehicleEnums;
 using Microsoft.EntityFrameworkCore;
 
 namespace back.repositories;
@@ -28,6 +29,41 @@ public class VehicleRepository : IVehicleRepository
             .Include(v => v.VehicleHistory) // Include vehicle history with vehicle
             .AsNoTracking() // Data read only
             .FirstOrDefaultAsync(v => v.Vin == vin); // Check if the first result that is queried from the database 
+    }
+
+    // filtered + paged list for the front end (status tabs, search box, pages)
+    public async Task<(List<Vehicle> Items, int Total)> SearchAsync(VehicleStatus? status, string? search, int page, int pageSize)
+    {
+        IQueryable<Vehicle> query = _db.Vehicles.AsNoTracking();
+
+        if (status is not null)
+            query = query.Where(v => v.VehicleStatus == status.Value);
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            string pattern = $"%{search.Trim()}%";
+            query = query.Where(v => EF.Functions.ILike(v.Vin, pattern)
+                                     || EF.Functions.ILike(v.Make, pattern)
+                                     || EF.Functions.ILike(v.Model, pattern)
+                                     || EF.Functions.ILike(v.Trim, pattern)
+                                     || EF.Functions.ILike(v.Make + " " + v.Model, pattern));
+        }
+
+        int total = await query.CountAsync(); // how many match before paging
+        List<Vehicle> items = await query
+            .OrderByDescending(v => v.ModelYear).ThenBy(v => v.Make).ThenBy(v => v.Model).ThenBy(v => v.Vin)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+        return (items, total);
+    }
+
+    public async Task<Dictionary<VehicleStatus, int>> CountByStatusAsync() // e.g. AVAILABLE -> 5518
+    {
+        return await _db.Vehicles
+            .GroupBy(v => v.VehicleStatus)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Status, x => x.Count);
     }
 
     public async Task<bool> ExistsAsync(string vin) // method to check to see if vin exists in DB

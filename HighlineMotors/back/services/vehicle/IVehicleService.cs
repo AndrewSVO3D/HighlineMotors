@@ -1,4 +1,5 @@
 using back.dtos;
+using HighlineMotors.VehicleEnums;
 
 namespace back.services;
 public interface IVehicleService
@@ -6,6 +7,8 @@ public interface IVehicleService
     // ---------- Vehicles: reads ----------
     Task<List<VehicleSummaryResponse>> GetAllAsync();
     Task<VehicleResponse> GetByVinAsync(string vin);
+    Task<(List<VehicleSummaryResponse> Items, int Total)> SearchAsync(VehicleStatus? status, string? search, int page, int pageSize);
+    Task<Dictionary<string, int>> CountByStatusAsync();
 
     // ---------- Vehicles: writes ----------
     Task<VehicleResponse> CreateAsync(CreateVehicleRequest request);

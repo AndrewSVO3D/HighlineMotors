@@ -4,13 +4,18 @@ using back.data;
 using back.dtos;
 using back.exceptions;
 using back.repositories;
+using back.repositories.appointment;
 using back.repositories.customer;
+using back.repositories.dashboard;
 using back.repositories.deal;
 using back.repositories.employee;
+using back.repositories.lead;
 using back.repositories.sale;
 using back.services;
+using back.services.dashboard;
 using back.services.deal;
 using back.services.employee;
+using back.services.lead;
 using back.services.sale;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
@@ -50,6 +55,15 @@ public class Program
         
         builder.Services.AddScoped<ISaleRepository, SaleRepository>();
         builder.Services.AddScoped<ISaleService, SaleService>();
+
+        builder.Services.AddScoped<IAppointmentRepository, AppointmentRepository>();
+        builder.Services.AddScoped<IAppointmentService, AppointmentService>();
+
+        builder.Services.AddScoped<ILeadRepository, LeadRepository>();
+        builder.Services.AddScoped<ILeadService, LeadService>();
+
+        builder.Services.AddScoped<IDashboardRepository, DashboardRepository>();
+        builder.Services.AddScoped<IDashboardService, DashboardService>();
 
         // ---------- Firebase authentication ----------
         builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>

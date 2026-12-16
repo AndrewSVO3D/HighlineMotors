@@ -26,9 +26,19 @@ public class CustomerController : ControllerBase
 
     // ---------- Customers: reads (GET) ----------
 
+    // GET api/customers → all customers. GET api/customers?search=smith&limit=50 → matches only.
+    // GET api/customers?ids=1,2,3 → just those customers.
     [HttpGet]
-    public async Task<ActionResult<List<GetCustomerResponse>>> GetAll() // get all customers  
-        => Ok(await _customerService.GetAllAsync());
+    public async Task<ActionResult<List<GetCustomerResponse>>> GetAll( // get all customers  
+        [FromQuery] string? search, [FromQuery] string? ids, [FromQuery] int? limit)
+    {
+        if (search is null && ids is null && limit is null)
+            return Ok(await _customerService.GetAllAsync());
+
+        List<long>? idList = ids?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(long.Parse).ToList();
+        return Ok(await _customerService.SearchAsync(search, idList, limit ?? 50));
+    }
 
     [HttpGet("{customerId:long}")]
     public async Task<ActionResult<GetCustomerResponse>> GetById(long customerId) // get by customerId  

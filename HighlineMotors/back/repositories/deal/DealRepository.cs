@@ -18,6 +18,15 @@ public class DealRepository : IDealRepository
         return await _db.Deals.Include(d=>d.Sale).ThenInclude(s=>s!.Commissions).AsNoTracking().ToListAsync();
     }
 
+    public async Task<List<Deal>> FindAsync(string? vin, long? customerId, DealStatus? status) // filtered list
+    {
+        IQueryable<Deal> query = _db.Deals.Include(d => d.Sale).ThenInclude(s => s!.Commissions).AsNoTracking();
+        if (vin is not null) query = query.Where(d => d.Vin == vin);
+        if (customerId is not null) query = query.Where(d => d.Lead.CustomerId == customerId);
+        if (status is not null) query = query.Where(d => d.Status == status);
+        return await query.OrderByDescending(d => d.DealId).ToListAsync();
+    }
+
     public async Task<Deal?> GetByIdAsync(long dealId)
     {
         return await _db.Deals.Include(d => d.Sale)

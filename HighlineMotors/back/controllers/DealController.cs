@@ -22,8 +22,15 @@ public class DealController : ControllerBase
         _dealService = dealService;
     }
 
+    // GET api/deals → all deals. Optional filters: ?vin=...&customerId=12&status=PENDING
     [HttpGet]
-    public async Task<ActionResult<List<GetDealResponse>>> GetAll() => Ok(await _dealService.GetAllAsync());
+    public async Task<ActionResult<List<GetDealResponse>>> GetAll(
+        [FromQuery] string? vin, [FromQuery] long? customerId, [FromQuery] DealStatus? status)
+    {
+        if (vin is null && customerId is null && status is null)
+            return Ok(await _dealService.GetAllAsync());
+        return Ok(await _dealService.FindAsync(vin, customerId, status));
+    }
 
     [HttpGet("{dealId:long}")]
     public async Task<ActionResult<GetDealResponse>> GetById(long dealId) =>

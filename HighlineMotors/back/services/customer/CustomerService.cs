@@ -86,6 +86,13 @@ public class CustomerService : ICustomerService
 
     // ---------- Mappers: model -> DTO (private helpers) ----------
 
+    public async Task<List<GetCustomerResponse>> SearchAsync(string? search, List<long>? ids, int limit)
+    {
+        if (limit is < 1 or > 500) throw new ArgumentException("limit must be between 1 and 500");
+        List<Customer> customers = await _repository.SearchAsync(search, ids, limit);
+        return customers.Select(ToResponse).ToList();
+    }
+
     private static GetCustomerResponse ToResponse(Customer c) => new(
         c.CustomerId, c.FirstName, c.LastName, c.Email, c.CustomerPhoneNumber.Select(p => p.PhoneNumber).ToList());
 }

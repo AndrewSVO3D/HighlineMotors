@@ -32,6 +32,31 @@ public class CustomerRepository : ICustomerRepository
             .FirstOrDefaultAsync(c => c.CustomerId == customerId);
     }
 
+    // search by name, email, phone or id, or fetch a set of ids (used by the front end)
+    public async Task<List<Customer>> SearchAsync(string? search, List<long>? ids, int limit)
+    {
+        IQueryable<Customer> query = _db.Customers.AsNoTracking().Include(c => c.CustomerPhoneNumber);
+
+        if (ids is { Count: > 0 })
+            query = query.Where(c => ids.Contains(c.CustomerId));
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            string text = search.Trim();
+            string pattern = $"%{text}%";
+            string digits = new string(text.Where(char.IsDigit).ToArray());
+            long.TryParse(digits, out long id);
+            query = query.Where(c => EF.Functions.ILike(c.FirstName + " " + c.LastName, pattern)
+                                     || EF.Functions.ILike(c.Email, pattern)
+                                     || c.CustomerPhoneNumber.Any(p => EF.Functions.ILike(p.PhoneNumber, pattern))
+                                     || (digits.Length > 0 && c.CustomerId == id));
+        }
+
+        return await query.OrderBy(c => c.LastName).ThenBy(c => c.FirstName).ThenBy(c => c.CustomerId)
+            .Take(limit)
+            .ToListAsync();
+    }
+
     public async Task<bool> CustomerExistsAsync(long customerId) // true if the id is in the DB
     {
         return await _db.Customers.AnyAsync(c => c.CustomerId == customerId);

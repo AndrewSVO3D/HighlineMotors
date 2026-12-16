@@ -21,9 +21,15 @@ public class SaleController : ControllerBase
         _saleService = saleService;
     }
 
+    // GET api/sales → all sales. Optional filters: ?vin=...&customerId=12&from=2026-12-01&to=2026-12-31
     [HttpGet]
-    public async Task<ActionResult<List<GetSaleResponse>>> GetAll() =>
-        Ok(await _saleService.GetAllAsync());
+    public async Task<ActionResult<List<GetSaleResponse>>> GetAll(
+        [FromQuery] string? vin, [FromQuery] long? customerId, [FromQuery] DateOnly? from, [FromQuery] DateOnly? to)
+    {
+        if (vin is null && customerId is null && from is null && to is null)
+            return Ok(await _saleService.GetAllAsync());
+        return Ok(await _saleService.FindAsync(vin, customerId, from, to));
+    }
 
     [HttpGet("{saleId:long}")]
     public async Task<ActionResult<GetSaleResponse>> GetById(long saleId) =>
