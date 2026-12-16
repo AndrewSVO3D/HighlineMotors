@@ -15,18 +15,24 @@ public class Vehicle
     public string Make { get; internal set; } = null!;
     public string Model { get; internal set; } = null!;
     public string Trim { get; internal set; } = null!;
-    public int Cylinders { get; internal set; }
     public int Torque { get; internal set; }
     public int Horsepower { get; internal set; }
-    public int Gears { get; internal set; }
-    public int Seats { get; internal set; }
-    public decimal Mpg { get; internal set; }
-    public BodyType BodyType { get; internal set; }
-    public Drivetrain Drivetrain { get; internal set; }
-    public TransmissionType Transmission { get; internal set; }
-    public EngineLayout EngineLayout { get; internal set; }
-    public FuelType Fuel { get; internal set; }
     public RoofType RoofType { get; internal set; }
+
+    // ---------- Model specs (stored in vehicle_model, shared by year + make + model) ----------
+
+    public VehicleModel VehicleModel { get; internal set; } = null!;
+
+    // read-only shortcuts so callers can still write vehicle.Seats (get-only, so EF doesn't map them)
+    public int Cylinders => VehicleModel.Cylinders;
+    public int Gears => VehicleModel.Gears;
+    public int Seats => VehicleModel.Seats;
+    public decimal Mpg => VehicleModel.Mpg;
+    public BodyType BodyType => VehicleModel.BodyType;
+    public Drivetrain Drivetrain => VehicleModel.Drivetrain;
+    public TransmissionType Transmission => VehicleModel.Transmission;
+    public EngineLayout EngineLayout => VehicleModel.EngineLayout;
+    public FuelType Fuel => VehicleModel.Fuel;
 
     // ---------- Changeable fields (public set, used by PATCH) ----------
 

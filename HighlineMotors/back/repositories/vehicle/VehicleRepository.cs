@@ -19,6 +19,7 @@ public class VehicleRepository : IVehicleRepository
     public async Task<List<Vehicle>> GetAllAsync() // Get all vehicles  
     {
         return await _db.Vehicles // 
+            .Include(v => v.VehicleModel) // Include the shared model specs
             .AsNoTracking() // Data read only
             .ToListAsync();
     }
@@ -27,6 +28,7 @@ public class VehicleRepository : IVehicleRepository
     {
         return await _db.Vehicles
             .Include(v => v.VehicleHistory) // Include vehicle history with vehicle
+            .Include(v => v.VehicleModel) // Include the shared model specs
             .AsNoTracking() // Data read only
             .FirstOrDefaultAsync(v => v.Vin == vin); // Check if the first result that is queried from the database 
     }
@@ -34,7 +36,7 @@ public class VehicleRepository : IVehicleRepository
     // filtered + paged list for the front end (status tabs, search box, pages)
     public async Task<(List<Vehicle> Items, int Total)> SearchAsync(VehicleStatus? status, string? search, int page, int pageSize)
     {
-        IQueryable<Vehicle> query = _db.Vehicles.AsNoTracking();
+        IQueryable<Vehicle> query = _db.Vehicles.Include(v => v.VehicleModel).AsNoTracking();
 
         if (status is not null)
             query = query.Where(v => v.VehicleStatus == status.Value);
@@ -77,6 +79,7 @@ public class VehicleRepository : IVehicleRepository
     {
         return await _db.Vehicles
             .Include(v => v.VehicleHistory) // Include vehicle history 
+            .Include(v => v.VehicleModel) // Include the shared model specs
             .FirstOrDefaultAsync(v => v.Vin == vin); // must be matching vehicle
     }
 
@@ -84,8 +87,36 @@ public class VehicleRepository : IVehicleRepository
 
     public async Task AddAsync(Vehicle vehicle)
     {
+        // vehicle -> model_trim -> vehicle_model: the parent rows must exist before the car
+        await using var transaction = await _db.Database.BeginTransactionAsync(); // all three inserts or none
+
+        // 1. vehicle_model: reuse the existing specs row, or add the new one
+        VehicleModel? existingModel = await _db.VehicleModels.FindAsync(vehicle.ModelYear, vehicle.Make, vehicle.Model);
+        if (existingModel is not null)
+        {
+            vehicle.VehicleModel = existingModel; // existing specs win over the request
+        }
+        else
+        {
+            _db.VehicleModels.Add(vehicle.VehicleModel);
+            await _db.SaveChangesAsync();
+        }
+
+        // 2. model_trim: add the trim if this is the first car with it
+        ModelTrim? existingTrim = await _db.ModelTrims.FindAsync(vehicle.ModelYear, vehicle.Make, vehicle.Model, vehicle.Trim);
+        if (existingTrim is null)
+        {
+            _db.ModelTrims.Add(new ModelTrim
+            {
+                ModelYear = vehicle.ModelYear, Make = vehicle.Make, Model = vehicle.Model, Trim = vehicle.Trim
+            });
+            await _db.SaveChangesAsync();
+        }
+
+        // 3. vehicle: now the foreign keys are satisfied
         _db.Vehicles.Add(vehicle); // stages the vehicle to be added to the DB
         await _db.SaveChangesAsync(); // database transaction commit / checkout 
+        await transaction.CommitAsync();
     }
 
     public async Task SaveAsync()

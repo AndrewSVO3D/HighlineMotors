@@ -19,6 +19,8 @@ public class DatabaseContext : DbContext
     // ---------- Tables ----------
 
     public DbSet<Vehicle> Vehicles { get; set; }
+    public DbSet<VehicleModel> VehicleModels { get; set; }
+    public DbSet<ModelTrim> ModelTrims { get; set; }
     public DbSet<VehicleHistory> VehicleHistories { get; set; }
     public DbSet<Customer> Customers { get; set; }
     public DbSet<CustomerPhone> CustomerPhones { get; set; }
@@ -65,6 +67,22 @@ public class DatabaseContext : DbContext
             v.HasMany(x => x.VehicleHistory)
                 .WithOne()
                 .HasForeignKey(h => h.Vin);
+
+            v.HasOne(x => x.VehicleModel)   // many vehicles -> one vehicle_model row
+                .WithMany()
+                .HasForeignKey(x => new { x.ModelYear, x.Make, x.Model });
+        });
+
+        model.Entity<VehicleModel>(m =>
+        {
+            m.ToTable("vehicle_model");
+            m.HasKey(x => new { x.ModelYear, x.Make, x.Model });   // three-column key
+        });
+
+        model.Entity<ModelTrim>(t =>
+        {
+            t.ToTable("model_trim");
+            t.HasKey(x => new { x.ModelYear, x.Make, x.Model, x.Trim });   // four-column key
         });
 
         model.Entity<VehicleHistory>(h =>

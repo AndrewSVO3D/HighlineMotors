@@ -73,6 +73,33 @@ create table employee_phone
     primary key (phone_number, employee_id)
 );
 
+create table vehicle_model
+(
+    model_year    int,
+    make          varchar(50),
+    model         varchar(50),
+    body_type     varchar(25),
+    seats         int,
+    cylinders     int,
+    gears         int,
+    transmission  varchar(25),
+    drivetrain    varchar(25),
+    engine_layout varchar(25),
+    fuel          varchar(25),
+    mpg           numeric(5, 1),
+    primary key (model_year, make, model)
+);
+
+create table model_trim
+(
+    model_year int,
+    make       varchar(50),
+    model      varchar(50),
+    trim       varchar(50),
+    primary key (model_year, make, model, trim),
+    foreign key (model_year, make, model) references vehicle_model (model_year, make, model)
+);
+
 create table vehicle
 (
     vin            varchar(17) primary key,
@@ -84,18 +111,11 @@ create table vehicle
     vehicle_status varchar(50),
     price          numeric(10, 2),
     paint_color    varchar(50),
-    cylinders      int,
-    gears          int,
     horsepower     int,
     torque         int,
-    seats          int,
-    mpg            numeric(5, 1),
-    transmission   varchar(25),
-    drivetrain     varchar(25),
-    engine_layout  varchar(25),
-    fuel           varchar(25),
-    body_type      varchar(25),
-    roof_type      varchar(25)
+    roof_type      varchar(25),
+    constraint fk_vehicle_trim foreign key (model_year, make, model, trim)
+        references model_trim (model_year, make, model, trim)
 );
 
 create table vehicle_history
