@@ -20,6 +20,12 @@ public class SaleService : ISaleService
         return sales.Select(d => ToResponse(d)).ToList(); // return with ToResponse (data transfer objects (DTOs)) 
     }
 
+    public async Task<List<GetSaleResponse>> FindAsync(string? vin, long? customerId, DateOnly? from, DateOnly? to)
+    {
+        List<Sale> sales = await _repository.FindAsync(vin, customerId, from, to);
+        return sales.Select(d => ToResponse(d)).ToList();
+    }
+
     public async Task<GetSaleResponse> GetByIdAsync(long saleId)
     {
         Sale sale = await _repository.GetBySaleIdAsync(saleId) ??

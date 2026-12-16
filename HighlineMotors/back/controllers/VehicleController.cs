@@ -1,5 +1,6 @@
 using back.dtos;
 using back.services;
+using HighlineMotors.VehicleEnums;
 using Microsoft.AspNetCore.Mvc;
 
 namespace back.Controllers;
@@ -25,9 +26,26 @@ public class VehiclesController : ControllerBase
 
     // ---------- Vehicles: reads (GET) ----------
 
+    // GET api/vehicles → every vehicle (same as before).
+    // GET api/vehicles?status=AVAILABLE&search=bmw&page=1&pageSize=6 → one page of matches;
+    // the total number of matches comes back in the X-Total-Count header.
     [HttpGet]
-    public async Task<ActionResult<List<VehicleSummaryResponse>>> GetAll()
-        => Ok(await _service.GetAllAsync());
+    public async Task<ActionResult<List<VehicleSummaryResponse>>> GetAll(
+        [FromQuery] VehicleStatus? status, [FromQuery] string? search,
+        [FromQuery] int? page, [FromQuery] int? pageSize)
+    {
+        if (status is null && search is null && page is null && pageSize is null)
+            return Ok(await _service.GetAllAsync());
+
+        var (items, total) = await _service.SearchAsync(status, search, page ?? 1, pageSize ?? 25);
+        Response.Headers["X-Total-Count"] = total.ToString();
+        return Ok(items);
+    }
+
+    // GET api/vehicles/counts → { "AVAILABLE": 5518, "RESERVED": 2162, ..., "TOTAL": 15000 }
+    [HttpGet("counts")]
+    public async Task<ActionResult<Dictionary<string, int>>> Counts()
+        => Ok(await _service.CountByStatusAsync());
 
     [HttpGet("{vin}")]
     public async Task<ActionResult<VehicleResponse>> GetByVin(string vin)

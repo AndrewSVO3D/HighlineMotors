@@ -1,3 +1,4 @@
+using back.models.appointment;
 using back.models.customer;
 using back.models.employee;
 using back.models.leads;
@@ -27,6 +28,8 @@ public class DatabaseContext : DbContext
     public DbSet<Deal> Deals { get; set; }
     public DbSet<Sale> Sales { get; set; }
     public DbSet<Commission> Commissions { get; set; }
+    public DbSet<Appointment> Appointments { get; set; }
+    public DbSet<ServiceType> ServiceTypes { get; set; }
 
     // ---------- Constructors ----------
 
@@ -158,8 +161,36 @@ public class DatabaseContext : DbContext
         {
             c.ToTable("commission");
             c.HasKey(x => x.CommissionId);
-        }
-            
-            );
+        });
+
+        // ---------- Appointments (TPT: appointment -> test_drive / vehicle_service) ----------
+
+        model.Entity<Appointment>(a =>
+        {
+            a.ToTable("appointment");
+            a.HasKey(x => x.AppointmentId);
+            a.UseTptMappingStrategy();
+            a.HasOne(x => x.Customer).WithMany().HasForeignKey(x => x.CustomerId);
+        });
+
+        model.Entity<TestDriveAppointment>(t =>
+        {
+            t.ToTable("test_drive");
+            t.HasOne(x => x.Salesperson).WithMany().HasForeignKey(x => x.SalespersonId);
+        });
+
+        model.Entity<ServiceAppointment>(s =>
+        {
+            s.ToTable("vehicle_service");
+            s.HasOne(x => x.Vehicle).WithMany().HasForeignKey(x => x.Vin);
+            s.HasMany(x => x.ServiceTypes)
+                .WithMany(t => t.ServiceAppointments)
+                .UsingEntity<Dictionary<string, object>>(
+                    "vehicle_service_type",
+                    r => r.HasOne<ServiceType>().WithMany().HasForeignKey("service_type_id"),
+                    l => l.HasOne<ServiceAppointment>().WithMany().HasForeignKey("appointment_id"));
+        });
+
+        model.Entity<ServiceType>(st => st.ToTable("service_type"));
     }
 }

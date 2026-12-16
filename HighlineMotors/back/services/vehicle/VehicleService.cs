@@ -4,6 +4,7 @@ using back.repositories;
 using HighlineMotors;
 using HighlineMotors.back;
 using HighlineMotors.back.vehicle;
+using HighlineMotors.VehicleEnums;
 
 namespace back.services;
 
@@ -31,6 +32,26 @@ public class VehicleService : IVehicleService
         Vehicle vehicle = await _repository.GetByVinAsync(vin)
                           ?? throw new NotFoundException($"Vehicle {vin} not found.");
         return ToResponse(vehicle);
+    }
+
+    public async Task<(List<VehicleSummaryResponse> Items, int Total)> SearchAsync(
+        VehicleStatus? status, string? search, int page, int pageSize)
+    {
+        if (page < 1) throw new ArgumentException("page must be 1 or more");
+        if (pageSize is < 1 or > 200) throw new ArgumentException("pageSize must be between 1 and 200");
+
+        var (vehicles, total) = await _repository.SearchAsync(status, search, page, pageSize);
+        return (vehicles.Select(ToSummary).ToList(), total);
+    }
+
+    public async Task<Dictionary<string, int>> CountByStatusAsync()
+    {
+        Dictionary<VehicleStatus, int> counts = await _repository.CountByStatusAsync();
+        // every status shows up, even ones with 0 cars
+        Dictionary<string, int> result = Enum.GetValues<VehicleStatus>()
+            .ToDictionary(s => s.ToString(), s => counts.GetValueOrDefault(s));
+        result["TOTAL"] = counts.Values.Sum();
+        return result;
     }
 
     // ---------- Vehicles: writes ----------
