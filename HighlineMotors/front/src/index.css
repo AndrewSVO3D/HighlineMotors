@@ -1,22 +1,19 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource/pixelify-sans/400.css";
-@import "@fontsource/pixelify-sans/600.css";
-@import "@fontsource/silkscreen/400.css";
-@import "@fontsource/silkscreen/700.css";
+@import "@fontsource-variable/inter";
 @import "@fontsource/ibm-plex-mono/400.css";
-@import "@fontsource/ibm-plex-mono/500.css";
-@import "@fontsource/ibm-plex-mono/600.css";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: 'IBM Plex Mono', ui-monospace, monospace;
-  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
-  --font-heading: 'Pixelify Sans', 'IBM Plex Mono', monospace;
-  --font-pixel: 'Pixelify Sans', 'IBM Plex Mono', monospace;
-  --font-screen: 'Silkscreen', 'Pixelify Sans', monospace;
+  /* Inter everywhere for readability; the old pixel/mono names now map to it so components stay unchanged */
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-heading: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-pixel: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-screen: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-code: 'IBM Plex Mono', ui-monospace, monospace;
 
   --color-ink: var(--hm-ink);
   --color-night: var(--hm-night);
@@ -151,6 +148,7 @@
   body {
     @apply bg-night text-slate-100 antialiased;
     min-height: 100svh;
+    font-feature-settings: "tnum" 1, "cv11" 1; /* tabular numbers so prices and VINs line up */
   }
   ::selection {
     background: var(--hm-gold);
@@ -164,7 +162,7 @@
     shape-rendering: crispEdges;
   }
   .label-caps {
-    @apply font-mono text-[11px] font-medium tracking-[0.12em] uppercase;
+    @apply font-mono text-[11px] font-medium tracking-[0.06em] uppercase;
   }
   .press {
     @apply transition-[transform,box-shadow] duration-75 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none;
