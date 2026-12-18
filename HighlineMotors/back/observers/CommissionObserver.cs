@@ -17,4 +17,4 @@ public class CommissionObserver : IDealObserver
         deal.Sale = sale; // set the deal's sale object to this sale 
         sale.Commissions.Add(new Commission { Amount = commissionAmount, Rate = commissionRate}); // add new commission 
     }
-}
+}   

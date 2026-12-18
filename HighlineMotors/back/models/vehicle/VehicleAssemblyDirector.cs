@@ -29,7 +29,6 @@ public class VehicleAssemblyDirector
         return builder.GetVehicleProduct();
     }
 
-    // Electric vehicle (no cylinders, always AUTOMATIC + ELECTRIC)
     public Vehicle AssembleElectric(string vin, int modelYear, string make, string model, string trim, string paintColor,
         int mileage,
         decimal price, decimal mpg, int seats, VehicleStatus status, int torque, int horsepower,

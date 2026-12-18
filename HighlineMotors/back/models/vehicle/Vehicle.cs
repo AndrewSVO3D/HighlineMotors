@@ -6,7 +6,7 @@ namespace HighlineMotors;
 
 public class Vehicle
 {
-    // ---------- Identity + relationships ----------
+    // ---------- Identity  ----------
 
     [Key] public string Vin { get; internal set; }  = null!;
     public List<VehicleHistory> VehicleHistory { get; internal set; } = new List<VehicleHistory>();
@@ -19,7 +19,7 @@ public class Vehicle
     public int Horsepower { get; internal set; }
     public RoofType RoofType { get; internal set; }
 
-    // ---------- Model specs (stored in vehicle_model, shared by year + make + model) ----------
+    // ---------- Model specs ----------
 
     public VehicleModel VehicleModel { get; internal set; } = null!;
 
@@ -53,9 +53,7 @@ public class Vehicle
         int nextId = VehicleHistory.Count + 1;
         VehicleHistory.Add(new VehicleHistory(nextId, Vin, Mileage, serviceMessage, date));
     }
-
-    // ---------- Display ----------
-
+    
     public override string ToString()
     {
         return $"""

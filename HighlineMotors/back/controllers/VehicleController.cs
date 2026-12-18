@@ -7,7 +7,7 @@ namespace back.Controllers;
 
 /// <summary>
 /// The VehicleController class is dedicated to being an API controller for the Vehicle object. VehicleController inherits from ControllerBase, a given class for writing APIs.
-/// any calls or traffic sent to api/deals is handled in the controller layer. in this layer a request gets matched to a defined method and does two things:
+/// any calls or traffic sent to api/vehicle is handled in the controller layer. in this layer a request gets matched to a defined method and does two things:
 /// controller passes to the service layer and returns a response (200 OK or 404 Not Found, 500 Server Error, etc).
 /// </summary>
 

@@ -13,9 +13,7 @@ public interface IVehicleBuilder
 
     void BuildType(BodyType bodyType, Drivetrain drivetrain, TransmissionType transmission, EngineLayout layout,
         FuelType fuel, RoofType roof);
-
-    // ---------- Product lifecycle ----------
-
+    
     void Reset();
 
     Vehicle GetVehicleProduct();

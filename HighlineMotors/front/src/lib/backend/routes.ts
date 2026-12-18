@@ -1,9 +1,3 @@
-// The translator (Adapter pattern) between Sofiia's pages and the ASP.NET backend.
-//
-// Her pages ask for things like api('/vehicles?page=2&status=Sold') or api('/customers/12'),
-// shaped the way her design needs them. Each handler below calls the real endpoints
-// (GET /api/vehicles, /api/leads, /api/deals, ...) and reshapes the answers into what the page expects.
-// So the pages barely changed, and the backend keeps its own clean API.
 import type {
   Appointment,
   CustomerProfile,
@@ -26,7 +20,6 @@ import * as m from './mappers'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
-/** Dealership "now" as local wall-clock text, e.g. "2026-12-15T17:19:00" (same format the pages use). */
 function localNow() {
   const d = new Date()
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:00`
